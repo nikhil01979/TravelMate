@@ -14,12 +14,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelmate.R
 import kotlinx.coroutines.delay
 
-// colors
+// App colors
 private val NavyBlue = Color(0xFF062B68)
 private val Orange = Color(0xFFFF7900)
 private val CyanBlue = Color(0xFF08B8F0)
@@ -31,13 +32,13 @@ fun SplashScreen(
     onSplashFinished: () -> Unit
 ) {
 
-    // Starts splash timer
+    // Starts splash timer and navigates after 2.5 seconds
     LaunchedEffect(Unit) {
         delay(2500)
         onSplashFinished()
     }
 
-    // Main splash content
+    // Main splash screen content
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -52,7 +53,7 @@ fun SplashScreen(
             )
     ) {
 
-        // Main splash content
+        // Main content centered on the screen
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -70,8 +71,7 @@ fun SplashScreen(
                     id = R.drawable.logobg
                 ),
                 contentDescription = "TravelMate Logo",
-                modifier = Modifier
-                    .size(310.dp),
+                modifier = Modifier.size(310.dp),
                 contentScale = ContentScale.Fit
             )
 
@@ -111,14 +111,30 @@ fun SplashScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Footer Text
+            // Footer text
             Text(
                 text = "PREPARING YOUR ADVENTURE",
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = NavyBlue.copy(alpha = 0.65f),
-                letterSpacing = 2.sp
+                letterSpacing = 2.sp,
+                textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+// Compose Preview
+@Preview(
+    showBackground = true,
+    showSystemUi = true,
+    name = "TravelMate Splash Screen"
+)
+@Composable
+fun SplashScreenPreview() {
+    MaterialTheme {
+        SplashScreen(
+            onSplashFinished = {}
+        )
     }
 }

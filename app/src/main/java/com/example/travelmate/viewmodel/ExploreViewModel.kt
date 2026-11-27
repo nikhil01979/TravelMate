@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.travelmate.BuildConfig
 import com.example.travelmate.data.Place
-import com.example.travelmate.data.SavedPlaceRepository
+import com.example.travelmate.repository.SavedPlaceRepository
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.Place as GooglePlace
 import com.google.android.libraries.places.api.net.FetchPlaceRequest

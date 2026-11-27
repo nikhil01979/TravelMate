@@ -1,3 +1,4 @@
+
 package com.example.travelmate.screens
 
 import androidx.compose.foundation.background
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.travelmate.viewmodel.ExploreViewModel
@@ -328,6 +330,221 @@ fun ExploreScreen(
             LaunchedEffect(message) {
                 kotlinx.coroutines.delay(2500)
                 exploreViewModel.clearMessage()
+            }
+        }
+    }
+}
+
+
+// Android Studio Explore Screen Preview
+@Preview(
+    showBackground = true,
+    showSystemUi = true,
+    name = "TravelMate Explore Preview"
+)
+@Composable
+fun ExploreScreenPreview() {
+
+    MaterialTheme {
+
+        // Preview-only Explore UI
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF8FAFD))
+        ) {
+
+            // Preview header section
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                IconButton(onClick = {}) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = ExploreNavy
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    Text(
+                        "Explore Destinations",
+                        fontWeight = FontWeight.Bold,
+                        color = ExploreNavy,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Text(
+                        "Discover places for your next trip",
+                        color = ExploreGray,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                IconButton(onClick = {}) {
+                    Icon(
+                        Icons.Default.Favorite,
+                        contentDescription = "Saved destinations",
+                        tint = ExploreOrange
+                    )
+                }
+            }
+
+            // Preview search field
+            OutlinedTextField(
+                value = "",
+                onValueChange = {},
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                placeholder = {
+                    Text("Search destinations...")
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        tint = ExploreNavy
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = ExploreNavy,
+                    unfocusedBorderColor = Color(0xFFDCE3ED),
+                    cursorColor = ExploreOrange
+                )
+            )
+
+            // Preview map placeholder
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+                    .background(
+                        Color(0xFFE3EAF3),
+                        RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+
+                    Icon(
+                        Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = ExploreOrange,
+                        modifier = Modifier.size(48.dp)
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Text(
+                        "Google Maps Preview",
+                        color = ExploreNavy,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        "India",
+                        color = ExploreGray
+                    )
+                }
+            }
+
+            // Preview selected destination card
+            ExplorePreviewPlaceCard(
+                name = "Taj Mahal",
+                address = "Agra, Uttar Pradesh, India"
+            )
+        }
+    }
+}
+
+
+// Preview-only Destination Card
+@Composable
+private fun ExplorePreviewPlaceCard(
+    name: String,
+    address: String
+) {
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(14.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(3.dp)
+    ) {
+
+        Column(
+            modifier = Modifier.padding(18.dp)
+        ) {
+
+            // Preview destination name
+            Text(
+                name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = ExploreNavy
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            // Preview destination address
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                Icon(
+                    Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = ExploreOrange
+                )
+
+                Spacer(Modifier.width(5.dp))
+
+                Text(
+                    address,
+                    color = ExploreGray,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Preview save destination button
+            Button(
+                onClick = {},
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ExploreNavy
+                )
+            ) {
+
+                Icon(
+                    Icons.Default.Favorite,
+                    contentDescription = null
+                )
+
+                Spacer(Modifier.width(8.dp))
+
+                Text("Save Destination")
             }
         }
     }

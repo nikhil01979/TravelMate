@@ -9,16 +9,17 @@ import androidx.navigation.compose.rememberNavController
 import com.example.travelmate.screens.*
 import com.example.travelmate.viewmodel.AuthViewModel
 import com.example.travelmate.viewmodel.ExploreViewModel
+import com.example.travelmate.viewmodel.ScheduleViewModel
 
 // Navigation routes
 object Routes {
-
     const val SPLASH = "splash"
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val DASHBOARD = "dashboard"
     const val EXPLORE = "explore"
     const val SAVED_PLACES = "saved_places"
+    const val SCHEDULE = "schedule"
 }
 
 // Main navigation
@@ -33,8 +34,11 @@ fun AppNavGraph(
     // Authentication state
     val authState by authViewModel.authState.collectAsState()
 
-    // Shared ViewModel
+    // Explore ViewModel
     val exploreViewModel: ExploreViewModel = viewModel()
+
+    // Schedule ViewModel
+    val scheduleViewModel: ScheduleViewModel = viewModel()
 
     // Navigation host
     NavHost(
@@ -52,7 +56,6 @@ fun AppNavGraph(
                             inclusive = true
                         }
                     }
-
                 } else {
 
                     navController.navigate(Routes.LOGIN) {
@@ -121,6 +124,10 @@ fun AppNavGraph(
 
                 onSavedPlacesClick = {
                     navController.navigate(Routes.SAVED_PLACES)
+                },
+
+                onScheduleClick = {
+                    navController.navigate(Routes.SCHEDULE)
                 }
             )
         }
@@ -156,6 +163,17 @@ fun AppNavGraph(
                         }
                     }
                 }
+            )
+        }
+
+        // Schedule screen
+        composable(Routes.SCHEDULE) {
+            ScheduleScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+
+                scheduleViewModel = scheduleViewModel
             )
         }
     }

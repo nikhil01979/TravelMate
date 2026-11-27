@@ -14,6 +14,7 @@ import com.google.android.libraries.places.api.Places
 // Main activity
 class MainActivity : ComponentActivity() {
 
+    // Activity creation
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -22,16 +23,18 @@ class MainActivity : ComponentActivity() {
             "Missing Google Maps API key in local.properties"
         }
 
-        // Initialize Places SDK
+        // Initialize Places
         Places.initializeWithNewPlacesApiEnabled(
             applicationContext,
             BuildConfig.MAPS_API_KEY
         )
 
+        // Set app content
         setContent {
             MaterialTheme {
                 Surface {
-                    // Create auth viewmodel
+
+                    // Create auth ViewModel
                     val authViewModel: AuthViewModel = viewModel()
 
                     AppNavGraph(

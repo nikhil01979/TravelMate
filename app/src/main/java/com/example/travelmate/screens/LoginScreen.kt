@@ -16,11 +16,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelmate.viewmodel.AuthViewModel
 
-// colors
+// Colors
 private val Navy = Color(0xFF062B68)
 private val Orange = Color(0xFFFF7900)
 private val Gray = Color(0xFF718096)
@@ -31,22 +32,43 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit,
     onRegisterClick: () -> Unit
 ) {
-    // Observes auth state
+    // Observe authentication state
     val authState by authViewModel.authState.collectAsState()
 
-    // Stores user email
+    // Handle login success
+    LaunchedEffect(authState.isAuthenticated) {
+        if (authState.isAuthenticated) {
+            onLoginSuccess()
+        }
+    }
+
+    // Display login UI
+    LoginScreenContent(
+        isLoading = authState.isLoading,
+        errorMessage = authState.errorMessage,
+        onLogin = { email, password ->
+            authViewModel.login(email.trim(), password)
+        },
+        onRegisterClick = onRegisterClick
+    )
+}
+
+// Login UI separated from ViewModel
+@Composable
+private fun LoginScreenContent(
+    isLoading: Boolean,
+    errorMessage: String?,
+    onLogin: (String, String) -> Unit,
+    onRegisterClick: () -> Unit
+) {
+    // Store user email
     var email by remember { mutableStateOf("") }
 
-    // Stores password
+    // Store password
     var password by remember { mutableStateOf("") }
 
-    // Controls password visibility
+    // Control password visibility
     var passwordVisible by remember { mutableStateOf(false) }
-
-    // Checks login status
-    LaunchedEffect(authState.isAuthenticated) {
-        if (authState.isAuthenticated) onLoginSuccess()
-    }
 
     // Login background
     Box(
@@ -58,10 +80,12 @@ fun LoginScreen(
                 )
             )
     ) {
+
         // Responsive screen layout
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
         ) {
+
             // Main login content
             Column(
                 modifier = Modifier
@@ -72,6 +96,7 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+
                 // Welcome heading
                 Text(
                     "Welcome Back!",
@@ -92,6 +117,7 @@ fun LoginScreen(
 
                 // Login form
                 Column(Modifier.fillMaxWidth()) {
+
                     Text(
                         "Login to Your Account",
                         fontSize = 21.sp,
@@ -123,9 +149,15 @@ fun LoginScreen(
                         value = email,
                         onValueChange = { email = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Enter your email") },
+                        placeholder = {
+                            Text("Enter your email")
+                        },
                         leadingIcon = {
-                            Icon(Icons.Default.Email, null, tint = Navy)
+                            Icon(
+                                Icons.Default.Email,
+                                null,
+                                tint = Navy
+                            )
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
@@ -155,19 +187,29 @@ fun LoginScreen(
                         value = password,
                         onValueChange = { password = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Enter your password") },
+                        placeholder = {
+                            Text("Enter your password")
+                        },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock, null, tint = Navy)
+                            Icon(
+                                Icons.Default.Lock,
+                                null,
+                                tint = Navy
+                            )
                         },
                         trailingIcon = {
-                            // Toggles visibility
-                            IconButton(onClick = {
-                                passwordVisible = !passwordVisible
-                            }) {
+
+                            // Toggle password visibility
+                            IconButton(
+                                onClick = {
+                                    passwordVisible = !passwordVisible
+                                }
+                            ) {
                                 Icon(
                                     if (passwordVisible)
                                         Icons.Default.VisibilityOff
-                                    else Icons.Default.Visibility,
+                                    else
+                                        Icons.Default.Visibility,
                                     contentDescription = "Toggle password visibility",
                                     tint = Gray
                                 )
@@ -175,7 +217,8 @@ fun LoginScreen(
                         },
                         visualTransformation = if (passwordVisible)
                             VisualTransformation.None
-                        else PasswordVisualTransformation(),
+                        else
+                            PasswordVisualTransformation(),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
@@ -193,20 +236,22 @@ fun LoginScreen(
                     // Login button
                     Button(
                         onClick = {
-                            authViewModel.login(email.trim(), password)
+                            onLogin(email, password)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
-                        enabled = !authState.isLoading &&
-                                email.isNotBlank() && password.isNotBlank(),
+                        enabled = !isLoading &&
+                                email.isNotBlank() &&
+                                password.isNotBlank(),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Navy
                         )
                     ) {
-                        // Shows login progress
-                        if (authState.isLoading) {
+
+                        // Show login progress
+                        if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 color = Color.White,
@@ -221,9 +266,10 @@ fun LoginScreen(
                         }
                     }
 
-                    // Displays login errors
-                    authState.errorMessage?.let {
+                    // Display login errors
+                    errorMessage?.let {
                         Spacer(Modifier.height(10.dp))
+
                         Text(
                             it,
                             color = MaterialTheme.colorScheme.error,
@@ -233,7 +279,9 @@ fun LoginScreen(
 
                     Spacer(Modifier.height(18.dp))
 
-                    HorizontalDivider(color = Color(0xFFE8EDF4))
+                    HorizontalDivider(
+                        color = Color(0xFFE8EDF4)
+                    )
 
                     Spacer(Modifier.height(10.dp))
 
@@ -249,7 +297,9 @@ fun LoginScreen(
                             color = Gray
                         )
 
-                        TextButton(onClick = onRegisterClick) {
+                        TextButton(
+                            onClick = onRegisterClick
+                        ) {
                             Text(
                                 "Create Account",
                                 color = Orange,
@@ -260,5 +310,23 @@ fun LoginScreen(
                 }
             }
         }
+    }
+}
+
+// Android Studio Preview
+@Preview(
+    showBackground = true,
+    showSystemUi = true,
+    name = "Login Screen Preview"
+)
+@Composable
+fun LoginScreenPreview() {
+    MaterialTheme {
+        LoginScreenContent(
+            isLoading = false,
+            errorMessage = null,
+            onLogin = { _, _ -> },
+            onRegisterClick = {}
+        )
     }
 }

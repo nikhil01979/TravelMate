@@ -16,11 +16,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelmate.viewmodel.AuthViewModel
 
-// colors
+// Colors
 private val SignupNavy = Color(0xFF062B68)
 private val SignupOrange = Color(0xFFFF7900)
 private val SignupGray = Color(0xFF718096)
@@ -31,23 +32,47 @@ fun SignupScreen(
     onRegistrationSuccess: () -> Unit,
     onLoginClick: () -> Unit
 ) {
-    // Observes auth state
+    // Observe authentication state
     val authState by authViewModel.authState.collectAsState()
 
-    // Stores signup details
+    // Handle registration success
+    LaunchedEffect(authState.isAuthenticated) {
+        if (authState.isAuthenticated) {
+            onRegistrationSuccess()
+        }
+    }
+
+    // Display signup UI
+    SignupScreenContent(
+        isLoading = authState.isLoading,
+        errorMessage = authState.errorMessage,
+        onRegister = { email, password ->
+            authViewModel.register(
+                email = email.trim(),
+                password = password
+            )
+        },
+        onLoginClick = onLoginClick
+    )
+}
+
+// Signup UI separated from ViewModel
+@Composable
+private fun SignupScreenContent(
+    isLoading: Boolean,
+    errorMessage: String?,
+    onRegister: (String, String) -> Unit,
+    onLoginClick: () -> Unit
+) {
+    // Store signup details
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmVisible by remember { mutableStateOf(false) }
 
-    // Checks password match
+    // Check password match
     val passwordsMatch = password == confirmPassword
-
-    // Handles registration success
-    LaunchedEffect(authState.isAuthenticated) {
-        if (authState.isAuthenticated) onRegistrationSuccess()
-    }
 
     // Signup background
     Box(
@@ -59,8 +84,10 @@ fun SignupScreen(
                 )
             )
     ) {
+
         // Screen layout
         BoxWithConstraints(Modifier.fillMaxSize()) {
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -70,6 +97,7 @@ fun SignupScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+
                 // Main heading
                 Text(
                     "Create Account",
@@ -91,6 +119,7 @@ fun SignupScreen(
 
                 // Signup form
                 Column(Modifier.fillMaxWidth()) {
+
                     Text(
                         "Sign Up",
                         fontSize = 21.sp,
@@ -125,7 +154,11 @@ fun SignupScreen(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Enter your email") },
                         leadingIcon = {
-                            Icon(Icons.Default.Email, null, tint = SignupNavy)
+                            Icon(
+                                Icons.Default.Email,
+                                null,
+                                tint = SignupNavy
+                            )
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
@@ -158,24 +191,36 @@ fun SignupScreen(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Create a password") },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock, null, tint = SignupNavy)
+                            Icon(
+                                Icons.Default.Lock,
+                                null,
+                                tint = SignupNavy
+                            )
                         },
+
                         // Password visibility
                         trailingIcon = {
-                            IconButton(onClick = {
-                                passwordVisible = !passwordVisible
-                            }) {
+                            IconButton(
+                                onClick = {
+                                    passwordVisible = !passwordVisible
+                                }
+                            ) {
                                 Icon(
-                                    if (passwordVisible) Icons.Default.VisibilityOff
-                                    else Icons.Default.Visibility,
+                                    if (passwordVisible)
+                                        Icons.Default.VisibilityOff
+                                    else
+                                        Icons.Default.Visibility,
                                     contentDescription = "Toggle password visibility",
                                     tint = SignupGray
                                 )
                             }
                         },
+
                         visualTransformation = if (passwordVisible)
                             VisualTransformation.None
-                        else PasswordVisualTransformation(),
+                        else
+                            PasswordVisualTransformation(),
+
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
@@ -205,26 +250,40 @@ fun SignupScreen(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Confirm your password") },
-                        leadingIcon = {
-                            Icon(Icons.Default.Lock, null, tint = SignupNavy)
+                        placeholder = {
+                            Text("Confirm your password")
                         },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Lock,
+                                null,
+                                tint = SignupNavy
+                            )
+                        },
+
                         // Confirmation visibility
                         trailingIcon = {
-                            IconButton(onClick = {
-                                confirmVisible = !confirmVisible
-                            }) {
+                            IconButton(
+                                onClick = {
+                                    confirmVisible = !confirmVisible
+                                }
+                            ) {
                                 Icon(
-                                    if (confirmVisible) Icons.Default.VisibilityOff
-                                    else Icons.Default.Visibility,
+                                    if (confirmVisible)
+                                        Icons.Default.VisibilityOff
+                                    else
+                                        Icons.Default.Visibility,
                                     contentDescription = "Toggle confirm password visibility",
                                     tint = SignupGray
                                 )
                             }
                         },
+
                         visualTransformation = if (confirmVisible)
                             VisualTransformation.None
-                        else PasswordVisualTransformation(),
+                        else
+                            PasswordVisualTransformation(),
+
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
@@ -240,6 +299,7 @@ fun SignupScreen(
                     // Password validation
                     if (confirmPassword.isNotEmpty() && !passwordsMatch) {
                         Spacer(Modifier.height(6.dp))
+
                         Text(
                             "Passwords do not match.",
                             color = MaterialTheme.colorScheme.error,
@@ -253,16 +313,13 @@ fun SignupScreen(
                     Button(
                         onClick = {
                             if (passwordsMatch) {
-                                authViewModel.register(
-                                    email = email.trim(),
-                                    password = password
-                                )
+                                onRegister(email, password)
                             }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
-                        enabled = !authState.isLoading &&
+                        enabled = !isLoading &&
                                 email.isNotBlank() &&
                                 password.isNotBlank() &&
                                 confirmPassword.isNotBlank() &&
@@ -272,8 +329,9 @@ fun SignupScreen(
                             containerColor = SignupNavy
                         )
                     ) {
+
                         // Registration progress
-                        if (authState.isLoading) {
+                        if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 color = Color.White,
@@ -289,8 +347,9 @@ fun SignupScreen(
                     }
 
                     // Registration errors
-                    authState.errorMessage?.let {
+                    errorMessage?.let {
                         Spacer(Modifier.height(10.dp))
+
                         Text(
                             it,
                             color = MaterialTheme.colorScheme.error,
@@ -300,7 +359,9 @@ fun SignupScreen(
 
                     Spacer(Modifier.height(18.dp))
 
-                    HorizontalDivider(color = Color(0xFFE8EDF4))
+                    HorizontalDivider(
+                        color = Color(0xFFE8EDF4)
+                    )
 
                     Spacer(Modifier.height(10.dp))
 
@@ -327,5 +388,23 @@ fun SignupScreen(
                 }
             }
         }
+    }
+}
+
+// Android Studio Preview
+@Preview(
+    showBackground = true,
+    showSystemUi = true,
+    name = "Signup Screen Preview"
+)
+@Composable
+fun SignupScreenPreview() {
+    MaterialTheme {
+        SignupScreenContent(
+            isLoading = false,
+            errorMessage = null,
+            onRegister = { _, _ -> },
+            onLoginClick = {}
+        )
     }
 }

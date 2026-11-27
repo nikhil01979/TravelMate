@@ -1,8 +1,10 @@
-package com.example.travelmate.data
+package com.example.travelmate.repository
 
+import com.example.travelmate.data.Place
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
+// Saved place repository
 class SavedPlaceRepository {
 
     private val db = FirebaseFirestore.getInstance()
@@ -21,15 +23,18 @@ class SavedPlaceRepository {
     ) {
         val user = auth.currentUser
 
+        // Check login
         if (user == null) {
             onResult(false, "Please login first.")
             return
         }
 
+        // Set user ID
         val userPlace = place.copy(
             userId = user.uid
         )
 
+        // Store destination
         savedPlacesCollection()
             .document(place.placeId)
             .set(userPlace)
@@ -46,11 +51,13 @@ class SavedPlaceRepository {
         onResult: (List<Place>) -> Unit,
         onError: (String) -> Unit
     ) {
+        // Check login
         if (auth.currentUser == null) {
             onError("Please login first.")
             return
         }
 
+        // Fetch destinations
         savedPlacesCollection()
             .get()
             .addOnSuccessListener { documents ->
@@ -70,11 +77,13 @@ class SavedPlaceRepository {
         placeId: String,
         onResult: (Boolean, String?) -> Unit
     ) {
+        // Check login
         if (auth.currentUser == null) {
             onResult(false, "Please login first.")
             return
         }
 
+        // Delete destination
         savedPlacesCollection()
             .document(placeId)
             .delete()

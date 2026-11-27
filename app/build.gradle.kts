@@ -4,8 +4,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    // Firebase plugin
     alias(libs.plugins.google.gms.google.services)
+    id("kotlin-kapt") // Room Database
 }
 
 // Android configuration
@@ -55,7 +55,6 @@ android {
         }
     }
 
-    // Java compatibility
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -71,6 +70,7 @@ android {
     }
 }
 
+// Dependencies
 dependencies {
 
     // Core libraries
@@ -121,4 +121,12 @@ dependencies {
 
     // Maps utilities
     implementation("com.google.maps.android:maps-ktx:5.1.1")
+
+    // Kotlin Coroutines
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // Room Database
+    implementation("androidx.room:room-runtime:2.7.2")
+    implementation("androidx.room:room-ktx:2.7.2")
+    kapt("androidx.room:room-compiler:2.7.2")
 }
