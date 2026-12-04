@@ -5,7 +5,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-
 import com.example.travelmate.screens.*
 import com.example.travelmate.viewmodel.AuthViewModel
 import com.example.travelmate.viewmodel.ExploreViewModel
@@ -20,6 +19,7 @@ object Routes {
     const val EXPLORE = "explore"
     const val SAVED_PLACES = "saved_places"
     const val SCHEDULE = "schedule"
+    const val EXPENSES = "expenses"
 }
 
 // Main navigation
@@ -50,14 +50,12 @@ fun AppNavGraph(
         composable(Routes.SPLASH) {
             SplashScreen {
                 if (authState.isAuthenticated) {
-
                     navController.navigate(Routes.DASHBOARD) {
                         popUpTo(Routes.SPLASH) {
                             inclusive = true
                         }
                     }
                 } else {
-
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(Routes.SPLASH) {
                             inclusive = true
@@ -71,7 +69,6 @@ fun AppNavGraph(
         composable(Routes.LOGIN) {
             LoginScreen(
                 authViewModel = authViewModel,
-
                 onLoginSuccess = {
                     navController.navigate(Routes.DASHBOARD) {
                         popUpTo(Routes.LOGIN) {
@@ -79,7 +76,6 @@ fun AppNavGraph(
                         }
                     }
                 },
-
                 onRegisterClick = {
                     navController.navigate(Routes.REGISTER)
                 }
@@ -90,7 +86,6 @@ fun AppNavGraph(
         composable(Routes.REGISTER) {
             SignupScreen(
                 authViewModel = authViewModel,
-
                 onRegistrationSuccess = {
                     navController.navigate(Routes.DASHBOARD) {
                         popUpTo(Routes.REGISTER) {
@@ -98,7 +93,6 @@ fun AppNavGraph(
                         }
                     }
                 },
-
                 onLoginClick = {
                     navController.popBackStack()
                 }
@@ -109,7 +103,6 @@ fun AppNavGraph(
         composable(Routes.DASHBOARD) {
             DashboardScreen(
                 authViewModel = authViewModel,
-
                 onLogout = {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(Routes.DASHBOARD) {
@@ -117,17 +110,21 @@ fun AppNavGraph(
                         }
                     }
                 },
-
+                // Navigate to Explore Screen
                 onExploreClick = {
                     navController.navigate(Routes.EXPLORE)
                 },
-
+                // Navigate to Saved Places Screen
                 onSavedPlacesClick = {
                     navController.navigate(Routes.SAVED_PLACES)
                 },
-
+                // Navigate to Schedule Screen
                 onScheduleClick = {
                     navController.navigate(Routes.SCHEDULE)
+                },
+                // Navigate to Expense Management
+                onExpensesClick = {
+                    navController.navigate(Routes.EXPENSES)
                 }
             )
         }
@@ -136,11 +133,9 @@ fun AppNavGraph(
         composable(Routes.EXPLORE) {
             ExploreScreen(
                 exploreViewModel = exploreViewModel,
-
                 onBackClick = {
                     navController.popBackStack()
                 },
-
                 onSavedPlacesClick = {
                     navController.navigate(Routes.SAVED_PLACES)
                 }
@@ -151,11 +146,9 @@ fun AppNavGraph(
         composable(Routes.SAVED_PLACES) {
             SavedPlacesScreen(
                 exploreViewModel = exploreViewModel,
-
                 onBackClick = {
                     navController.popBackStack()
                 },
-
                 onPlaceSelected = {
                     navController.navigate(Routes.EXPLORE) {
                         popUpTo(Routes.SAVED_PLACES) {
@@ -172,8 +165,21 @@ fun AppNavGraph(
                 onBackClick = {
                     navController.popBackStack()
                 },
-
                 scheduleViewModel = scheduleViewModel
+            )
+        }
+
+        // Expense Management screen
+        composable(Routes.EXPENSES) {
+
+            // Collect existing travel plans from ScheduleViewModel
+            val scheduleState by scheduleViewModel.state.collectAsState()
+
+            ExpenseScreen(
+                trips = scheduleState.trips,
+                onBackClick = {
+                    navController.popBackStack()
+                }
             )
         }
     }

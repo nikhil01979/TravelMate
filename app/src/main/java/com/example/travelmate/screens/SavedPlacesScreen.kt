@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.travelmate.viewmodel.ExploreViewModel
+import com.example.travelmate.data.model.Place
 
 // Screen colors
 private val SavedNavy = Color(0xFF062B68)
@@ -189,7 +190,7 @@ fun SavedPlacesScreen(
 }
 
 
-// Android Studio Saved Places Screen Preview
+// Saved Places Screen Preview
 @Preview(
     showBackground = true,
     showSystemUi = true,
@@ -245,32 +246,32 @@ fun SavedPlacesScreenPreview() {
                 item {
 
                     SavedPlacePreviewCard(
-                        name = "Taj Mahal",
-                        address = "Agra, Uttar Pradesh, India"
+                        name = "Eiffel Tower",
+                        address = "7th arrondissement of Paris, France"
                     )
                 }
 
                 item {
 
                     SavedPlacePreviewCard(
-                        name = "Goa Beach",
-                        address = "North Goa, Goa, India"
+                        name = "Tower Bridge Quay",
+                        address = "River Thames, London, UK"
                     )
                 }
 
                 item {
 
                     SavedPlacePreviewCard(
-                        name = "Charminar",
-                        address = "Hyderabad, Telangana, India"
+                        name = "Eiffel Tower",
+                        address = "7th arrondissement of Paris, France"
                     )
                 }
 
                 item {
 
                     SavedPlacePreviewCard(
-                        name = "Mysore Palace",
-                        address = "Mysuru, Karnataka, India"
+                        name = "Tower Bridge Quay",
+                        address = "River Thames, London, UK"
                     )
                 }
             }

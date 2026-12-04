@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.travelmate.data.Trip
-import com.example.travelmate.data.Activity
+import com.example.travelmate.data.model.Trip
+import com.example.travelmate.data.model.Activity
 import com.example.travelmate.viewmodel.ScheduleViewModel
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.Alignment
@@ -602,7 +602,7 @@ private fun ActivityDialog(
 }
 
 
-// Android Studio Schedule Screen Preview
+// Schedule Screen Preview
 @Preview(
     showBackground = true,
     showSystemUi = true,
@@ -671,11 +671,11 @@ fun ScheduleScreenPreview() {
                 item {
 
                     SchedulePreviewTripCard(
-                        tripName = "Goa Vacation",
-                        destination = "Goa",
+                        tripName = "London",
+                        destination = "Tower Bridge Quay",
                         startDate = "2026-12-10",
                         endDate = "2026-12-15",
-                        description = "Enjoy beaches and sightseeing."
+                        description = "Enjoy scenic riverside views at Tower Bridge Quay."
                     )
                 }
 
@@ -689,7 +689,7 @@ fun ScheduleScreenPreview() {
 
                     // Preview activities heading
                     Text(
-                        text = "Activities - Goa Vacation",
+                        text = "Activities - London Vacation",
                         style = MaterialTheme.typography.titleLarge
                     )
 
@@ -707,11 +707,11 @@ fun ScheduleScreenPreview() {
                 item {
 
                     SchedulePreviewActivityCard(
-                        activityName = "Beach Visit",
-                        location = "Baga Beach",
+                        activityName = "Tower Bridge Quay",
+                        location = "River Thames, London, UK",
                         date = "2026-12-11",
                         time = "09:30",
-                        description = "Enjoy the beach and water activities."
+                        description = "Enjoy scenic riverside views at Tower Bridge Quay."
                     )
                 }
             }

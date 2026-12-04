@@ -24,13 +24,15 @@ private val DashNavy = Color(0xFF062B68)
 private val DashOrange = Color(0xFFFF7900)
 private val DashGray = Color(0xFF718096)
 
+// Dashboard Screen
 @Composable
 fun DashboardScreen(
     authViewModel: AuthViewModel,
     onLogout: () -> Unit,
     onExploreClick: () -> Unit,
     onSavedPlacesClick: () -> Unit,
-    onScheduleClick: () -> Unit
+    onScheduleClick: () -> Unit,
+    onExpensesClick: () -> Unit
 ) {
 
     // Background container
@@ -228,7 +230,7 @@ fun DashboardScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // Sprint 3 - Travel Schedule card
+            // Travel Schedule card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -284,14 +286,15 @@ fun DashboardScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // Expense management card
+            // Expense Management card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
+                onClick = onExpensesClick,
                 colors = CardDefaults.cardColors(
                     containerColor = Color.White
                 ),
-                elevation = CardDefaults.cardElevation(2.dp)
+                elevation = CardDefaults.cardElevation(3.dp)
             ) {
 
                 Column(
@@ -301,7 +304,7 @@ fun DashboardScreen(
                     // Wallet icon
                     Icon(
                         Icons.Default.AccountBalanceWallet,
-                        contentDescription = null,
+                        contentDescription = "Expense Management",
                         tint = DashNavy,
                         modifier = Modifier.size(32.dp)
                     )
@@ -320,18 +323,19 @@ fun DashboardScreen(
 
                     // Card description
                     Text(
-                        "Keep track of your travel expenses and manage your budget easily.",
+                        "Add and manage travel expenses, set trip budgets, track total spending and view category-wise expense summaries.",
                         fontSize = 14.sp,
-                        color = DashGray
+                        color = DashGray,
+                        lineHeight = 20.sp
                     )
 
                     Spacer(Modifier.height(12.dp))
 
-                    // Feature availability
+                    // Navigation label
                     Text(
-                        "Coming Soon",
+                        "Manage Expenses →",
                         color = DashOrange,
-                        fontSize = 12.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -342,7 +346,7 @@ fun DashboardScreen(
     }
 }
 
-// Dashboard Preview
+// Dashboard Screen Preview
 @Preview(
     showBackground = true,
     showSystemUi = true,
@@ -473,8 +477,8 @@ private fun DashboardPreviewContent() {
             DashboardPreviewCard(
                 icon = Icons.Default.AccountBalanceWallet,
                 title = "Expense Management",
-                description = "Keep track of your travel expenses and manage your budget easily.",
-                actionText = "Coming Soon",
+                description = "Add and manage travel expenses, set trip budgets, track total spending and view category-wise expense summaries.",
+                actionText = "Manage Expenses →",
                 iconColor = DashNavy
             )
 

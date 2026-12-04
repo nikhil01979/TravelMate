@@ -1,8 +1,8 @@
 package com.example.travelmate.repository
 
-import com.example.travelmate.data.Activity
-import com.example.travelmate.data.Trip
-import com.example.travelmate.data.TripDao
+import com.example.travelmate.data.dao.TripDao
+import com.example.travelmate.data.model.Activity
+import com.example.travelmate.data.model.Trip
 import kotlinx.coroutines.flow.Flow
 
 // Trip data repository

@@ -124,7 +124,7 @@ fun SplashScreen(
     }
 }
 
-// Compose Preview
+// Splash Screen Preview
 @Preview(
     showBackground = true,
     showSystemUi = true,

@@ -391,7 +391,7 @@ private fun SignupScreenContent(
     }
 }
 
-// Android Studio Preview
+// Signup Screen Preview
 @Preview(
     showBackground = true,
     showSystemUi = true,

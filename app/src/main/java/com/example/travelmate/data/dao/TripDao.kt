@@ -1,8 +1,11 @@
-package com.example.travelmate.data
+package com.example.travelmate.data.dao
 
 import androidx.room.*
+import com.example.travelmate.data.model.Trip
 import kotlinx.coroutines.flow.Flow
+import com.example.travelmate.data.model.Activity
 
+// Trip DAO
 @Dao
 interface TripDao {
 

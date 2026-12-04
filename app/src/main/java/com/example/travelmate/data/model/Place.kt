@@ -1,4 +1,4 @@
-package com.example.travelmate.data
+package com.example.travelmate.data.model
 
 // Place details
 data class Place(

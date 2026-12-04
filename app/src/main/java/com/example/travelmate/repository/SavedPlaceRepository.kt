@@ -1,10 +1,10 @@
 package com.example.travelmate.repository
 
-import com.example.travelmate.data.Place
+import com.example.travelmate.data.model.Place
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
-// Saved place repository
+// Saved place data repository
 class SavedPlaceRepository {
 
     private val db = FirebaseFirestore.getInstance()

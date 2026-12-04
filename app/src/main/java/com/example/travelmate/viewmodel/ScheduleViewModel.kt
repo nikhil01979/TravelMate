@@ -3,9 +3,9 @@ package com.example.travelmate.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.travelmate.data.Activity
-import com.example.travelmate.data.Trip
-import com.example.travelmate.data.TravelMateDatabase
+import com.example.travelmate.data.model.Activity
+import com.example.travelmate.data.model.Trip
+import com.example.travelmate.data.database.TravelMateDatabase
 import com.example.travelmate.repository.TripRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Job

@@ -313,7 +313,7 @@ private fun LoginScreenContent(
     }
 }
 
-// Android Studio Preview
+// Login Screen Preview
 @Preview(
     showBackground = true,
     showSystemUi = true,

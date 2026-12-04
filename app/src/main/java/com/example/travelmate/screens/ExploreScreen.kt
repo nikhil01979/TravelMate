@@ -1,4 +1,3 @@
-
 package com.example.travelmate.screens
 
 import androidx.compose.foundation.background
@@ -336,7 +335,7 @@ fun ExploreScreen(
 }
 
 
-// Android Studio Explore Screen Preview
+// Explore Screen Preview
 @Preview(
     showBackground = true,
     showSystemUi = true,
@@ -465,8 +464,8 @@ fun ExploreScreenPreview() {
 
             // Preview selected destination card
             ExplorePreviewPlaceCard(
-                name = "Taj Mahal",
-                address = "Agra, Uttar Pradesh, India"
+                name = "Eiffel Tower",
+                address = "7th arrondissement of Paris, France"
             )
         }
     }
