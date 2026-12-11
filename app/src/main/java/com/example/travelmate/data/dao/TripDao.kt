@@ -2,8 +2,8 @@ package com.example.travelmate.data.dao
 
 import androidx.room.*
 import com.example.travelmate.data.model.Trip
-import kotlinx.coroutines.flow.Flow
 import com.example.travelmate.data.model.Activity
+import kotlinx.coroutines.flow.Flow
 
 // Trip DAO
 @Dao
@@ -13,9 +13,9 @@ interface TripDao {
     @Query("SELECT * FROM trips WHERE userId = :userId ORDER BY startDate")
     fun getTrips(userId: String): Flow<List<Trip>>
 
-    // Add trip
+    // Add trip - Returns generated ID
     @Insert
-    suspend fun insertTrip(trip: Trip)
+    suspend fun insertTrip(trip: Trip): Long
 
     // Edit trip
     @Update
@@ -36,9 +36,9 @@ interface TripDao {
         userId: String
     ): Flow<List<Activity>>
 
-    // Add activity
+    // Add activity & Returns generated ID
     @Insert
-    suspend fun insertActivity(activity: Activity)
+    suspend fun insertActivity(activity: Activity): Long
 
     // Edit activity
     @Update

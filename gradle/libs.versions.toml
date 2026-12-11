@@ -14,6 +14,7 @@ firebaseAuth = "24.0.1"
 mapsCompose = "6.4.0"
 places = "4.4.1"
 firebaseBom = "34.2.0"
+workManager = "2.10.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -36,6 +37,7 @@ maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = 
 places = { module = "com.google.android.libraries.places:places", version.ref = "places" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
+androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

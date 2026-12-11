@@ -1,22 +1,17 @@
 package com.example.travelmate.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,388 +22,333 @@ import com.example.travelmate.data.model.Expense
 import com.example.travelmate.data.model.Trip
 import com.example.travelmate.viewmodel.ExpenseViewModel
 import java.util.Locale
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.ui.unit.sp
 
-// App colors
-private val ExpenseNavy = Color(0xFF062B68)
-private val ExpenseOrange = Color(0xFFFF7900)
+// Screen colors
+private val ExpenseNavy = Color(0xFF173B68)
+private val ExpenseOrange = Color(0xFFFF8A35)
 private val ExpenseGray = Color(0xFF718096)
+private val ScreenBg = Color(0xFFF6F8FB)
 
-// Expense Categories
+// Expense categories
 private val expenseCategories = listOf(
-    "Food",
-    "Transport",
-    "Accommodation",
-    "Shopping",
-    "Entertainment",
-    "Sightseeing",
-    "Other"
+    "Food", "Transport", "Accommodation",
+    "Shopping", "Entertainment", "Sightseeing", "Other"
 )
 
-// Main expense management screen
+// Expense screen
 @Composable
 fun ExpenseScreen(
     trips: List<Trip>,
     onBackClick: () -> Unit,
     expenseViewModel: ExpenseViewModel = viewModel()
 ) {
-
-    // Observe expense screen state
+    // Observe screen state
     val state by expenseViewModel.state.collectAsStateWithLifecycle()
 
-    // Track selected trip
-    var selectedTripId by remember {
-        mutableStateOf<Int?>(null)
-    }
+    // Dialog visibility
+    var selectedTripId by remember { mutableStateOf<Int?>(null) }
+    var showExpenseDialog by remember { mutableStateOf(false) }
+    var showBudgetDialog by remember { mutableStateOf(false) }
+    var editingExpense by remember { mutableStateOf<Expense?>(null) }
 
-    // Track expense dialog
-    var showExpenseDialog by remember {
-        mutableStateOf(false)
-    }
+    // Selected travel plan
+    val selectedTrip = trips.firstOrNull { it.tripId == selectedTripId }
 
-    // Track budget dialog
-    var showBudgetDialog by remember {
-        mutableStateOf(false)
-    }
-
-    // Track edited expense
-    var editingExpense by remember {
-        mutableStateOf<Expense?>(null)
-    }
-
-    // Find selected trip
-    val selectedTrip = trips.firstOrNull {
-        it.tripId == selectedTripId
-    }
-
-    // Select the first available trip
+    // Set default trip
     LaunchedEffect(trips) {
         if (selectedTripId == null && trips.isNotEmpty()) {
             selectedTripId = trips.first().tripId
         }
     }
 
-    // Load expenses for the selected trip
+    // Load trip expenses
     LaunchedEffect(selectedTripId) {
-        selectedTripId?.let {
-            expenseViewModel.loadTripData(it)
-        }
+        selectedTripId?.let { expenseViewModel.loadTripData(it) }
     }
 
-    // Main screen container
-    Box(
+    // Main screen layout
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White,
-                        Color(0xFFF0F7FF)
-                    )
-                )
-            )
+            .background(ScreenBg)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-
-        // Arrange screen content
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
+        // Screen header
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
         ) {
-
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                // Return to previous screen
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        Icons.Default.ArrowBack,
-                        contentDescription = "Back",
-                        tint = ExpenseNavy
-                    )
-                }
-
-                // Display screen title
-                Text(
-                    "Expense Management",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = ExpenseNavy
-                )
+            IconButton(onClick = onBackClick) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
             }
 
-            Spacer(Modifier.height(12.dp))
+            Text(
+                "Expense Management",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = ExpenseNavy
+            )
+        }
 
-            // Trip selection
+        Spacer(Modifier.height(8.dp))
+
+        // Error message
+        state.errorMessage?.let { message ->
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 5.dp)
+            )
+        }
+
+        // Success message
+        state.successMessage?.let { message ->
+            Text(
+                text = message,
+                color = Color(0xFF16803C),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 5.dp)
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        if (trips.isEmpty()) {
+            // Empty trip message
+            Text(
+                "Create a travel plan before managing expenses.",
+                color = ExpenseGray,
+                modifier = Modifier.padding(12.dp)
+            )
+        } else {
+            // Dropdown visibility
+            var expanded by remember { mutableStateOf(false) }
+
             Text(
                 "Select Travel Plan",
                 fontWeight = FontWeight.SemiBold,
                 color = ExpenseNavy
             )
 
-            // Handle empty trip list
-            if (trips.isEmpty()) {
+            Spacer(Modifier.height(6.dp))
 
-                Text(
-                    "Create a travel plan before managing expenses.",
-                    color = ExpenseGray,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
-
-            } else {
-
-                // Track dropdown visibility
-                var expanded by remember {
-                    mutableStateOf(false)
-                }
-
-                // Display trip selector
-                Box {
-
-                    OutlinedButton(
-                        onClick = { expanded = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            selectedTrip?.tripName ?: "Select a trip"
-                        )
-                    }
-
-                    // Show available trips
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = {
-                            expanded = false
-                        }
-                    ) {
-
-                        trips.forEach { trip ->
-
-                            // Select a trip
-                            DropdownMenuItem(
-                                text = {
-                                    Text(trip.tripName)
-                                },
-                                onClick = {
-                                    selectedTripId = trip.tripId
-                                    expanded = false
-                                    expenseViewModel.clearMessages()
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                // Budget summary
-                Card(
+            // Trip selection
+            Box {
+                OutlinedButton(
+                    onClick = { expanded = true },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFF0F7FF)
-                    ),
-                    elevation = CardDefaults.cardElevation(2.dp)
+                    shape = RoundedCornerShape(10.dp)
                 ) {
+                    Text(selectedTrip?.tripName ?: "Select a trip")
+                }
 
-                    // Arrange budget details
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-
-                        // Display budget heading
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-
-                            Icon(
-                                Icons.Default.AccountBalanceWallet,
-                                contentDescription = null,
-                                tint = ExpenseNavy
-                            )
-
-                            Spacer(Modifier.width(8.dp))
-
-                            Text(
-                                "Trip Budget Summary",
-                                fontWeight = FontWeight.Bold,
-                                color = ExpenseNavy
-                            )
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-
-                        // Show total budget
-                        SummaryRow(
-                            "Total Budget",
-                            state.budget
-                        )
-
-                        // Show total spending
-                        SummaryRow(
-                            "Total Spent",
-                            state.totalSpent
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp)
-                        )
-
-                        // Calculate remaining budget
-                        Text(
-                            "Remaining Budget: ${formatAmount(state.remainingBudget)}",
-                            fontWeight = FontWeight.Bold,
-                            color = if (state.remainingBudget < 0) {
-                                Color.Red
-                            } else {
-                                ExpenseNavy
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    trips.forEach { trip ->
+                        DropdownMenuItem(
+                            text = { Text(trip.tripName) },
+                            onClick = {
+                                selectedTripId = trip.tripId
+                                expanded = false
+                                expenseViewModel.clearMessages()
                             }
                         )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        // Open budget settings
-                        Button(
-                            onClick = {
-                                showBudgetDialog = true
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ExpenseNavy
-                            )
-                        ) {
-                            Text("Set / Update Budget")
-                        }
                     }
                 }
+            }
 
-                Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(16.dp))
 
-                // Expense heading and add button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            // Budget summary
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(Color.White),
+                elevation = CardDefaults.cardElevation(2.dp)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.AccountBalanceWallet,
+                            contentDescription = null,
+                            tint = ExpenseNavy
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Trip Budget Summary",
+                            fontWeight = FontWeight.Bold,
+                            color = ExpenseNavy
+                        )
+                    }
 
-                    Text(
-                        "Travel Expenses",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = ExpenseNavy
-                    )
+                    Spacer(Modifier.height(12.dp))
 
-                    // Open expense form
+                    SummaryRow("Total Budget", state.budget)
+                    SummaryRow("Total Spent", state.totalSpent)
+
+                    HorizontalDivider(Modifier.padding(vertical = 10.dp))
+
+                    // Remaining amount
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "Remaining Budget",
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            formatAmount(state.remainingBudget),
+                            fontWeight = FontWeight.Bold,
+                            color = if (state.remainingBudget < 0)
+                                Color.Red else ExpenseNavy
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    // Update budget
                     Button(
-                        onClick = {
-                            editingExpense = null
-                            showExpenseDialog = true
-                            expenseViewModel.clearMessages()
-                        },
+                        onClick = { showBudgetDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ExpenseOrange
+                            containerColor = ExpenseNavy
                         )
                     ) {
-                        Text("Add Expense")
+                        Text("Set / Update Budget")
                     }
                 }
+            }
 
-                Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(20.dp))
 
-                // Category summary
+            // Expense heading
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    "Category-wise Summary",
-                    fontWeight = FontWeight.SemiBold,
-                    color = ExpenseNavy
-                )
-
-                // Calculate category totals
-                val categoryTotals = state.expenses
-                    .groupBy { it.category }
-                    .mapValues { entry ->
-                        entry.value.sumOf { it.amount }
-                    }
-
-                // Handle empty categories
-                if (categoryTotals.isEmpty()) {
-
-                    Text(
-                        "No category expenses recorded.",
-                        color = ExpenseGray,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-
-                } else {
-
-                    // Display category totals
-                    categoryTotals.forEach { (category, total) ->
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 3.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-
-                            Text(category)
-
-                            Text(
-                                formatAmount(total),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                HorizontalDivider()
-
-                Spacer(Modifier.height(8.dp))
-
-                // Expense history
-                Text(
-                    "Expense History",
+                    "Travel Expenses",
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = ExpenseNavy
                 )
 
-                // Show loading indicator
-                if (state.isLoading) {
-
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp)
+                // Add expense
+                Button(
+                    onClick = {
+                        editingExpense = null
+                        showExpenseDialog = true
+                        expenseViewModel.clearMessages()
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ExpenseOrange
                     )
-                }
-
-                // Display expense records
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Add")
+                }
+            }
 
-                    // Handle empty expense list
-                    if (state.expenses.isEmpty()) {
+            Spacer(Modifier.height(12.dp))
 
-                        item {
-                            Text(
-                                "No expenses added yet.",
-                                color = ExpenseGray,
-                                modifier = Modifier.padding(12.dp)
-                            )
+            // Category summary
+            Text(
+                "Category-wise Summary",
+                fontWeight = FontWeight.SemiBold,
+                color = ExpenseNavy
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            // Calculate category totals
+            val categoryTotals = state.expenses
+                .groupBy { it.category }
+                .mapValues { entry -> entry.value.sumOf { it.amount } }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(Color.White)
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    if (categoryTotals.isEmpty()) {
+                        // Empty category message
+                        Text(
+                            "No category expenses recorded.",
+                            color = ExpenseGray
+                        )
+                    } else {
+                        // Display category totals
+                        categoryTotals.forEach { (category, total) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 5.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(category, color = ExpenseGray)
+                                Text(
+                                    formatAmount(total),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ExpenseNavy
+                                )
+                            }
                         }
                     }
+                }
+            }
 
-                    // Display individual expenses
-                    items(
-                        items = state.expenses,
-                        key = { it.expenseId }
-                    ) { expense ->
+            Spacer(Modifier.height(16.dp))
 
+            // Expense history
+            Text(
+                "Expense History",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = ExpenseNavy
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            // Loading indicator
+            if (state.isLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Expense list
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (state.expenses.isEmpty()) {
+                    // Empty expense message
+                    Text(
+                        "No expenses added yet.",
+                        color = ExpenseGray,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                } else {
+                    // Display expense cards
+                    state.expenses.forEach { expense ->
                         ExpenseCard(
                             expense = expense,
                             onEdit = {
@@ -423,30 +363,12 @@ fun ExpenseScreen(
                     }
                 }
             }
-
-            // Feedback messages
-            state.errorMessage?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(vertical = 5.dp)
-                )
-            }
-
-            // Display success feedback
-            state.successMessage?.let {
-                Text(
-                    it,
-                    color = Color(0xFF16803C),
-                    modifier = Modifier.padding(vertical = 5.dp)
-                )
-            }
         }
+
     }
 
-    // Add or edit expense dialog
+    // Expense dialog
     if (showExpenseDialog) {
-
         ExpenseDialog(
             existingExpense = editingExpense,
             onDismiss = {
@@ -454,16 +376,9 @@ fun ExpenseScreen(
                 editingExpense = null
             },
             onSave = { amount, description, category, date ->
-
-                // Save expense details
                 expenseViewModel.saveExpense(
-                    amount,
-                    description,
-                    category,
-                    date,
-                    editingExpense
+                    amount, description, category, date, editingExpense
                 )
-
                 showExpenseDialog = false
                 editingExpense = null
             }
@@ -472,15 +387,10 @@ fun ExpenseScreen(
 
     // Budget dialog
     if (showBudgetDialog) {
-
         BudgetDialog(
             currentBudget = state.budget,
-            onDismiss = {
-                showBudgetDialog = false
-            },
+            onDismiss = { showBudgetDialog = false },
             onSave = { amount ->
-
-                // Save updated budget
                 expenseViewModel.saveBudget(amount)
                 showBudgetDialog = false
             }
@@ -488,220 +398,243 @@ fun ExpenseScreen(
     }
 }
 
-// Budget and spending summary row
+// Summary information
 @Composable
-private fun SummaryRow(
-    label: String,
-    amount: Double
-) {
-
-    // Arrange summary values
+private fun SummaryRow(label: String, amount: Double) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp),
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-
-        Text(label)
-
-        // Display formatted amount
+        Text(label, color = ExpenseGray)
         Text(
             formatAmount(amount),
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            color = ExpenseNavy
         )
     }
 }
 
-// Individual expense card
+// Expense information card
 @Composable
 private fun ExpenseCard(
     expense: Expense,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-
-    // Display expense card
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.White
         ),
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(1.dp)
     ) {
-
-        // Arrange expense details
         Column(
-            modifier = Modifier.padding(14.dp)
+            modifier = Modifier.padding(
+                horizontal = 12.dp,
+                vertical = 9.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-
-            // Show expense summary
+            // Expense details
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = expense.description,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ExpenseNavy
+                    )
+
+                    Text(
+                        text = expense.category,
+                        fontSize = 11.sp,
+                        color = ExpenseGray
+                    )
+                }
 
                 Text(
-                    expense.description,
-                    fontWeight = FontWeight.Bold,
-                    color = ExpenseNavy
-                )
-
-                Text(
-                    formatAmount(expense.amount),
+                    text = formatAmount(expense.amount),
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = ExpenseOrange
                 )
             }
 
-            Spacer(Modifier.height(5.dp))
+            // Expense actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CalendarMonth,
+                    contentDescription = null,
+                    tint = ExpenseGray,
+                    modifier = Modifier.size(14.dp)
+                )
 
-            // Display expense category
-            Text(
-                "Category: ${expense.category}",
-                color = ExpenseGray
-            )
+                Spacer(Modifier.width(5.dp))
 
-            // Display expense date
-            Text(
-                "Date: ${expense.expenseDate}",
-                color = ExpenseGray
-            )
+                Text(
+                    text = expense.expenseDate,
+                    fontSize = 11.sp,
+                    color = ExpenseGray
+                )
 
-            // Provide expense actions
-            Row {
+                Spacer(Modifier.weight(1f))
 
-                // Edit expense details
-                TextButton(onClick = onEdit) {
-
+                // Edit expense
+                TextButton(
+                    onClick = onEdit,
+                    contentPadding = PaddingValues(
+                        horizontal = 6.dp,
+                        vertical = 0.dp
+                    )
+                ) {
                     Icon(
                         Icons.Default.Edit,
-                        contentDescription = null
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = ExpenseNavy
                     )
-
-                    Text("Edit")
+                    Spacer(Modifier.width(3.dp))
+                    Text("Edit", fontSize = 12.sp, color = ExpenseNavy)
                 }
 
-                // Delete expense record
-                TextButton(onClick = onDelete) {
-
+                // Delete expense
+                TextButton(
+                    onClick = onDelete,
+                    contentPadding = PaddingValues(
+                        horizontal = 6.dp,
+                        vertical = 0.dp
+                    )
+                ) {
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = null,
-                        tint = Color.Red
+                        modifier = Modifier.size(15.dp),
+                        tint = Color(0xFFD9534F)
                     )
-
-                    Text(
-                        "Delete",
-                        color = Color.Red
-                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text("Delete", fontSize = 12.sp, color = Color(0xFFD9534F))
                 }
             }
         }
     }
 }
 
-// Add or edit expense dialog
+// Expense entry dialog
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExpenseDialog(
     existingExpense: Expense?,
     onDismiss: () -> Unit,
-    onSave: (
-        String, String, String, String
-    ) -> Unit
+    onSave: (String, String, String, String) -> Unit
 ) {
-
-    // Initialise expense amount
+    // Existing expense values
     var amount by remember(existingExpense) {
-        mutableStateOf(
-            existingExpense?.amount?.toString() ?: ""
-        )
+        mutableStateOf(existingExpense?.amount?.toString() ?: "")
     }
-
-    // Initialise description
     var description by remember(existingExpense) {
         mutableStateOf(existingExpense?.description ?: "")
     }
-
-    // Initialise category
     var category by remember(existingExpense) {
         mutableStateOf(existingExpense?.category ?: "Food")
     }
-
-    // Initialise expense date
     var date by remember(existingExpense) {
         mutableStateOf(existingExpense?.expenseDate ?: "")
     }
 
-    // Track dropdown visibility
-    var categoryExpanded by remember {
-        mutableStateOf(false)
-    }
+    // Dialog visibility
+    var categoryExpanded by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
-    // Display expense dialog
+    // Date picker state
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = date.toDateMillisOrNull()
+    )
+
+    // Expense form
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = Color.White,
         title = {
-            Text(
-                if (existingExpense == null) {
-                    "Add Expense"
-                } else {
-                    "Edit Expense"
-                }
-            )
+            Column {
+                Text(
+                    text = if (existingExpense == null) "Add Expense" else "Edit Expense",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ExpenseNavy
+                )
+                Text(
+                    text = "Enter your expense details",
+                    fontSize = 12.sp,
+                    color = ExpenseGray
+                )
+            }
         },
         text = {
-
-            // Arrange input fields
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-
-                // Enter expense amount
+                // Amount input
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
                     label = { Text("Amount") },
                     placeholder = { Text("Enter amount") },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
                 )
 
-                // Enter expense description
+                // Description input
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
                     label = { Text("Description") },
-                    singleLine = true
+                    placeholder = { Text("Enter description") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
                 )
 
-                // Select expense category
+                // Category selection
                 Box {
-
                     OutlinedButton(
-                        onClick = {
-                            categoryExpanded = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
+                        onClick = { categoryExpanded = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, Color(0xFFBDBDBD)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = ExpenseNavy
+                        )
                     ) {
-                        Text("Category: $category")
+                        Text(
+                            text = "Category: $category",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ExpandMore,
+                            contentDescription = "Select category"
+                        )
                     }
 
-                    // Show category options
                     DropdownMenu(
                         expanded = categoryExpanded,
-                        onDismissRequest = {
-                            categoryExpanded = false
-                        }
+                        onDismissRequest = { categoryExpanded = false }
                     ) {
-
                         expenseCategories.forEach { item ->
-
-                            // Select category item
                             DropdownMenuItem(
-                                text = {
-                                    Text(item)
-                                },
+                                text = { Text(item) },
                                 onClick = {
                                     category = item
                                     categoryExpanded = false
@@ -711,97 +644,143 @@ private fun ExpenseDialog(
                     }
                 }
 
-                // Enter expense date
+                // Expense date
                 OutlinedTextField(
                     value = date,
-                    onValueChange = { date = it },
-                    label = {
-                        Text("Date (YYYY-MM-DD)")
-                    },
-                    singleLine = true
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Expense Date") },
+                    placeholder = { Text("Select date") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    trailingIcon = {
+                        IconButton(onClick = { showDatePicker = true }) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = "Select date",
+                                tint = ExpenseNavy
+                            )
+                        }
+                    }
                 )
             }
         },
         confirmButton = {
-
-            // Save expense details
+            // Save expense
             Button(
                 onClick = {
-                    onSave(
-                        amount,
-                        description,
-                        category,
-                        date
-                    )
-                }
+                    onSave(amount, description, category, date)
+                },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ExpenseNavy
+                )
             ) {
                 Text("Save")
             }
         },
         dismissButton = {
-
-            // Cancel dialog
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = ExpenseGray)
             }
         }
     )
+
+    // Date picker dialog
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            date = formatPickerDate(millis)
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(
+                state = datePickerState,
+                title = { Text("Select Expense Date") }
+            )
+        }
+    }
 }
 
-// Trip budget dialog
+// Format selected date
+private fun formatPickerDate(millis: Long): String {
+    val formatter = java.text.SimpleDateFormat(
+        "yyyy-MM-dd",
+        Locale.US
+    ).apply {
+        timeZone = java.util.TimeZone.getTimeZone("UTC")
+    }
+
+    return formatter.format(java.util.Date(millis))
+}
+
+// Parse stored date
+private fun String.toDateMillisOrNull(): Long? {
+    if (isBlank()) return null
+
+    return try {
+        val formatter = java.text.SimpleDateFormat(
+            "yyyy-MM-dd",
+            Locale.US
+        ).apply {
+            isLenient = false
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }
+
+        formatter.parse(this)?.time
+    } catch (e: Exception) {
+        null
+    }
+}
+
+// Budget entry dialog
 @Composable
 private fun BudgetDialog(
     currentBudget: Double,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
-
-    // Initialise budget value
+    // Current budget value
     var amount by remember(currentBudget) {
         mutableStateOf(
-            if (currentBudget > 0) {
-                currentBudget.toString()
-            } else {
-                ""
-            }
+            if (currentBudget > 0) currentBudget.toString() else ""
         )
     }
 
-    // Display budget dialog
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text("Set Trip Budget")
-        },
+        title = { Text("Set Trip Budget") },
         text = {
-
-            // Budget input field
             OutlinedTextField(
                 value = amount,
                 onValueChange = { amount = it },
-                label = {
-                    Text("Budget Amount")
-                },
-                placeholder = {
-                    Text("Enter trip budget")
-                },
-                singleLine = true
+                label = { Text("Budget Amount") },
+                placeholder = { Text("Enter trip budget") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-
-            // Save entered budget
-            Button(
-                onClick = {
-                    onSave(amount)
-                }
-            ) {
+            Button(onClick = { onSave(amount) }) {
                 Text("Save Budget")
             }
         },
         dismissButton = {
-
-            // Close budget dialog
             TextButton(onClick = onDismiss) {
                 Text("Cancel")
             }
@@ -809,35 +788,22 @@ private fun BudgetDialog(
     )
 }
 
-// Format monetary values
-private fun formatAmount(amount: Double): String {
+// Format expense amount
+private fun formatAmount(amount: Double): String =
+    String.format(Locale.getDefault(), "%.2f", amount)
 
-    return String.format(
-        Locale.getDefault(),
-        "%.2f",
-        amount
-    )
-}
-
-// Expense Screen Preview
-@Preview(
-    showBackground = true,
-    showSystemUi = true,
-    name = "TravelMate Expense Management Preview"
-)
+// Expense screen preview
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun ExpenseScreenPreview() {
-
-    // Apply app theme
     MaterialTheme {
         ExpensePreviewContent()
     }
 }
 
-// Preview-only content
+// Preview sample content
 @Composable
 private fun ExpensePreviewContent() {
-
     // Sample expense data
     val sampleExpenses = listOf(
         Expense(
@@ -869,232 +835,137 @@ private fun ExpensePreviewContent() {
         )
     )
 
-    // Sample budget values
+    // Preview budget values
     val sampleBudget = 10000.0
-    val sampleTotalSpent = sampleExpenses.sumOf { it.amount }
-    val sampleRemaining = sampleBudget - sampleTotalSpent
-
-    // Calculate category totals
+    val sampleSpent = sampleExpenses.sumOf { it.amount }
     val categoryTotals = sampleExpenses
         .groupBy { it.category }
-        .mapValues { entry ->
-            entry.value.sumOf { it.amount }
-        }
+        .mapValues { entry -> entry.value.sumOf { it.amount } }
 
-    // Main preview container
-    Box(
+    // Preview screen layout
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White,
-                        Color(0xFFF0F7FF)
-                    )
-                )
-            )
+            .background(ScreenBg)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-        ) {
-
-            // Preview header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                IconButton(onClick = {}) {
-
-                    Icon(
-                        Icons.Default.ArrowBack,
-                        contentDescription = "Back",
-                        tint = ExpenseNavy
-                    )
-                }
-
-                Text(
-                    "Expense Management",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = ExpenseNavy
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Sample trip selection
-            Text(
-                "Select Travel Plan",
-                fontWeight = FontWeight.SemiBold,
-                color = ExpenseNavy
+        // Preview header
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.ArrowBack,
+                contentDescription = "Back",
+                tint = ExpenseNavy
             )
-
-            Spacer(Modifier.height(6.dp))
-
-            OutlinedButton(
-                onClick = {},
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Paris Holiday")
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            // Budget summary card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFF0F7FF)
-                ),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ) {
-
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        Icon(
-                            Icons.Default.AccountBalanceWallet,
-                            contentDescription = null,
-                            tint = ExpenseNavy
-                        )
-
-                        Spacer(Modifier.width(8.dp))
-
-                        Text(
-                            "Trip Budget Summary",
-                            fontWeight = FontWeight.Bold,
-                            color = ExpenseNavy
-                        )
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    SummaryRow(
-                        "Total Budget",
-                        sampleBudget
-                    )
-
-                    SummaryRow(
-                        "Total Spent",
-                        sampleTotalSpent
-                    )
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-
-                    Text(
-                        "Remaining Budget: ${formatAmount(sampleRemaining)}",
-                        fontWeight = FontWeight.Bold,
-                        color = ExpenseNavy
-                    )
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Button(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ExpenseNavy
-                        )
-                    ) {
-                        Text("Set / Update Budget")
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            // Expense section heading
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Text(
-                    "Travel Expenses",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = ExpenseNavy
-                )
-
-                Button(
-                    onClick = {},
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ExpenseOrange
-                    )
-                ) {
-                    Text("Add Expense")
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            // Category-wise summary
+            Spacer(Modifier.width(12.dp))
             Text(
-                "Category-wise Summary",
-                fontWeight = FontWeight.SemiBold,
-                color = ExpenseNavy
-            )
-
-            Spacer(Modifier.height(6.dp))
-
-            categoryTotals.forEach { (category, total) ->
-
-                // Display category total
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-
-                    Text(category)
-
-                    Text(
-                        formatAmount(total),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            HorizontalDivider()
-
-            Spacer(Modifier.height(8.dp))
-
-            // Expense history heading
-            Text(
-                "Expense History",
+                "Expense Management",
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = ExpenseNavy
             )
+        }
 
-            Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(16.dp))
 
-            // Display sample expenses
-            sampleExpenses.forEach { expense ->
+        // Sample trip selection
+        Text("Select Travel Plan", fontWeight = FontWeight.SemiBold)
+        OutlinedButton(
+            onClick = {},
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Paris Holiday")
+        }
 
-                ExpenseCard(
-                    expense = expense,
-                    onEdit = {},
-                    onDelete = {}
+        Spacer(Modifier.height(16.dp))
+
+        // Preview budget card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(Color.White)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    "Trip Budget Summary",
+                    fontWeight = FontWeight.Bold,
+                    color = ExpenseNavy
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
+                SummaryRow("Total Budget", sampleBudget)
+                SummaryRow("Total Spent", sampleSpent)
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                SummaryRow("Remaining Budget", sampleBudget - sampleSpent)
+                Button(
+                    onClick = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ExpenseNavy
+                    )
+                ) {
+                    Text("Set / Update Budget")
+                }
             }
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        // Preview expense heading
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Travel Expenses",
+                fontWeight = FontWeight.Bold,
+                color = ExpenseNavy
+            )
+            Button(
+                onClick = {},
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ExpenseOrange
+                )
+            ) {
+                Text("Add Expense")
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Preview category totals
+        Text("Category-wise Summary", fontWeight = FontWeight.SemiBold)
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            colors = CardDefaults.cardColors(Color.White)
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                categoryTotals.forEach { (category, total) ->
+                    SummaryRow(category, total)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Preview expense history
+        Text(
+            "Expense History",
+            fontWeight = FontWeight.Bold,
+            color = ExpenseNavy
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        sampleExpenses.forEach { expense ->
+            ExpenseCard(
+                expense = expense,
+                onEdit = {},
+                onDelete = {}
+            )
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

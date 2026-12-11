@@ -17,6 +17,7 @@ import androidx.room.PrimaryKey
     ]
 )
 
+// Trip Budget Class
 data class TripBudget(
     @PrimaryKey
     val tripId: Int,

@@ -21,6 +21,7 @@ import androidx.room.PrimaryKey
         Index(value = ["userId"]) // User lookup
     ]
 )
+// Expense Class
 data class Expense(
     @PrimaryKey
     val expenseId: String,

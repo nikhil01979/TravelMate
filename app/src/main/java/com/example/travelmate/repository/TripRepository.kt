@@ -15,9 +15,9 @@ class TripRepository(
         return tripDao.getTrips(userId)
     }
 
-    // Add trip
-    suspend fun insertTrip(trip: Trip) {
-        tripDao.insertTrip(trip)
+    // Add trip and Returns generated ID
+    suspend fun insertTrip(trip: Trip): Long {
+        return tripDao.insertTrip(trip)
     }
 
     // Update trip
@@ -41,9 +41,9 @@ class TripRepository(
         return tripDao.getActivities(tripId, userId)
     }
 
-    // Add activity
-    suspend fun insertActivity(activity: Activity) {
-        tripDao.insertActivity(activity)
+    // Add activity - Returns generated ID
+    suspend fun insertActivity(activity: Activity): Long {
+        return tripDao.insertActivity(activity)
     }
 
     // Update activity

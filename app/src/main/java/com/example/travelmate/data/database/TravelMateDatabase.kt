@@ -41,7 +41,7 @@ abstract class TravelMateDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     TravelMateDatabase::class.java,
-                    "travelmate_database"
+                    "travelmate_database" // database name
                 ).build()
                 INSTANCE = instance
                 instance

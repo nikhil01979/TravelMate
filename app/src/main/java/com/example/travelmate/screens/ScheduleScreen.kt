@@ -1,88 +1,101 @@
 package com.example.travelmate.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.travelmate.data.model.Trip
 import com.example.travelmate.data.model.Activity
+import com.example.travelmate.data.model.Trip
+import com.example.travelmate.notifications.NotificationScheduler
 import com.example.travelmate.viewmodel.ScheduleViewModel
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.shape.RoundedCornerShape
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
-// Schedule screen
+// Screen colors
+private val ScheduleNavy = Color(0xFF173B68)
+private val ScheduleOrange = Color(0xFFFF8A35)
+private val ScheduleGray = Color(0xFF718096)
+private val ScheduleBg = Color(0xFFF6F8FB)
+
+// Main schedule screen
 @Composable
 fun ScheduleScreen(
     onBackClick: () -> Unit,
     scheduleViewModel: ScheduleViewModel = viewModel()
 ) {
-    // Observe screen state
     val state by scheduleViewModel.state.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     // Dialog visibility
     var showTripDialog by remember { mutableStateOf(false) }
     var showActivityDialog by remember { mutableStateOf(false) }
-
-    // Editing selections
     var editingTrip by remember { mutableStateOf<Trip?>(null) }
     var editingActivity by remember { mutableStateOf<Activity?>(null) }
 
-    // Reload user trips
-    LaunchedEffect(Unit) {
-        scheduleViewModel.loadTrips()
-    }
-
-    // Handle successful saves
+    // Handle success
     LaunchedEffect(state.successMessage) {
         if (state.successMessage != null) {
-            if (showTripDialog) {
-                showTripDialog = false
-                editingTrip = null
-            }
-
-            if (showActivityDialog) {
-                showActivityDialog = false
-                editingActivity = null
-            }
+            showTripDialog = false
+            showActivityDialog = false
+            editingTrip = null
+            editingActivity = null
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(ScheduleBg)
             .padding(16.dp)
     ) {
-
-        // Screen header
+        // Top bar
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBackClick) {
-                Text("Back")
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = ScheduleNavy
+                )
             }
 
             Text(
-                text = "TravelMate",
-                style = MaterialTheme.typography.titleLarge
+                "My Travel Schedule",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = ScheduleNavy
             )
         }
 
+        Spacer(Modifier.height(8.dp))
+
         Text(
-            text = "My Travel Schedule",
-            style = MaterialTheme.typography.headlineSmall
+            "Manage your trips and planned activities",
+            style = MaterialTheme.typography.bodyMedium,
+            color = ScheduleGray
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
 
         // Create trip
         Button(
@@ -91,152 +104,71 @@ fun ScheduleScreen(
                 editingTrip = null
                 showTripDialog = true
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = ScheduleNavy
+            )
         ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
             Text("Create New Trip")
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        // Status messages
+        state.errorMessage?.let { MessageCard(it, true) }
+        state.successMessage?.let { MessageCard(it, false) }
 
-        // Display errors
-        state.errorMessage?.let { message ->
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+        Spacer(Modifier.height(12.dp))
 
-        // Display success
-        state.successMessage?.let { message ->
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Scrollable content
+        // Trips and activities
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-
-            // Trips heading
-            item(key = "trips_header") {
-                Text(
-                    text = "My Trips (${state.trips.size})",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
+            item {
+                SectionHeading("My Trips", "${state.trips.size} trips")
             }
 
             // Empty trips
             if (state.trips.isEmpty()) {
-                item(key = "empty_trips") {
-                    Text(
-                        text = "No trips created yet. Create your first trip!",
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                item {
+                    EmptyMessage("No trips created yet. Create your first trip!")
                 }
             }
 
             // Display trips
             items(
                 items = state.trips,
-                key = { trip -> "trip_${trip.tripId}" }
+                key = { "trip_${it.tripId}" }
             ) { trip ->
-
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    onClick = {
-                        scheduleViewModel.selectTrip(trip)
-                    }
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp)
-                    ) {
-
-                        Text(
-                            text = trip.tripName,
-                            style = MaterialTheme.typography.titleMedium
+                TripCard(
+                    trip = trip,
+                    isSelected = state.selectedTrip?.tripId == trip.tripId,
+                    onSelect = { scheduleViewModel.selectTrip(trip) },
+                    onEdit = {
+                        scheduleViewModel.clearMessages()
+                        editingTrip = trip
+                        showTripDialog = true
+                    },
+                    onDelete = {
+                        // Cancel reminder
+                        NotificationScheduler.cancelTripReminder(
+                            context, trip.tripId
                         )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text("Destination: ${trip.destination}")
-
-                        Text(
-                            text = "${trip.startDate} to ${trip.endDate}"
-                        )
-
-                        // Optional description
-                        if (trip.description.isNotBlank()) {
-                            Text(
-                                text = trip.description,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-
-                        // Trip actions
-                        Row(
-                            horizontalArrangement = Arrangement.Start
-                        ) {
-
-                            TextButton(
-                                onClick = {
-                                    scheduleViewModel.clearMessages()
-                                    editingTrip = trip
-                                    showTripDialog = true
-                                }
-                            ) {
-                                Text("Edit")
-                            }
-
-                            TextButton(
-                                onClick = {
-                                    scheduleViewModel.deleteTrip(trip)
-                                }
-                            ) {
-                                Text("Delete")
-                            }
-                        }
-
-                        // Selected trip
-                        if (state.selectedTrip?.tripId == trip.tripId) {
-                            Text(
-                                text = "Selected Trip",
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
+                        scheduleViewModel.deleteTrip(trip)
                     }
-                }
+                )
             }
 
-            // Selected trip activities
+            // Selected trip
             state.selectedTrip?.let { trip ->
-
-                item(key = "activities_header") {
-                    Spacer(modifier = Modifier.height(12.dp))
-
+                item {
+                    Spacer(Modifier.height(8.dp))
                     HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "Activities - ${trip.tripName}",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
+                    SectionHeading("Activities", trip.tripName)
 
                     // Add activity
                     Button(
@@ -245,78 +177,45 @@ fun ScheduleScreen(
                             editingActivity = null
                             showActivityDialog = true
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ScheduleOrange
+                        )
                     ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
                         Text("Add Activity")
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 // Empty activities
                 if (state.activities.isEmpty()) {
-                    item(key = "empty_activities") {
-                        Text(
-                            text = "No activities added for this trip.",
-                            modifier = Modifier.padding(12.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    item {
+                        EmptyMessage("No activities added for this trip.")
                     }
                 }
 
                 // Display activities
                 items(
                     items = state.activities,
-                    key = { activity -> "activity_${activity.activityId}" }
+                    key = { "activity_${it.activityId}" }
                 ) { activity ->
-
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 5.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-
-                            Text(
-                                text = activity.activityName,
-                                style = MaterialTheme.typography.titleMedium
+                    ActivityCard(
+                        activity = activity,
+                        onEdit = {
+                            scheduleViewModel.clearMessages()
+                            editingActivity = activity
+                            showActivityDialog = true
+                        },
+                        onDelete = {
+                            // Cancel reminder
+                            NotificationScheduler.cancelActivityReminder(
+                                context, activity.activityId
                             )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text("Location: ${activity.location}")
-                            Text("Date: ${activity.activityDate}")
-                            Text("Time: ${activity.startTime}")
-
-                            // Optional description
-                            if (activity.description.isNotBlank()) {
-                                Text(activity.description)
-                            }
-
-                            // Activity actions
-                            Row {
-                                TextButton(
-                                    onClick = {
-                                        scheduleViewModel.clearMessages()
-                                        editingActivity = activity
-                                        showActivityDialog = true
-                                    }
-                                ) {
-                                    Text("Edit")
-                                }
-
-                                TextButton(
-                                    onClick = {
-                                        scheduleViewModel.deleteActivity(activity)
-                                    }
-                                ) {
-                                    Text("Delete")
-                                }
-                            }
+                            scheduleViewModel.deleteActivity(activity)
                         }
-                    }
+                    )
                 }
             }
         }
@@ -326,19 +225,15 @@ fun ScheduleScreen(
     if (showTripDialog) {
         TripDialog(
             existingTrip = editingTrip,
+            errorMessage = state.errorMessage,
             onDismiss = {
                 showTripDialog = false
                 editingTrip = null
+                scheduleViewModel.clearMessages()
             },
             onSave = { name, destination, start, end, description ->
-
                 scheduleViewModel.saveTrip(
-                    name,
-                    destination,
-                    start,
-                    end,
-                    description,
-                    editingTrip
+                    name, destination, start, end, description, editingTrip
                 )
             }
         )
@@ -348,486 +243,830 @@ fun ScheduleScreen(
     if (showActivityDialog) {
         ActivityDialog(
             existingActivity = editingActivity,
+            errorMessage = state.errorMessage,
             onDismiss = {
                 showActivityDialog = false
                 editingActivity = null
+                scheduleViewModel.clearMessages()
             },
             onSave = { name, location, date, time, description ->
-
                 scheduleViewModel.saveActivity(
-                    name,
-                    location,
-                    date,
-                    time,
-                    description,
-                    editingActivity
+                    name, location, date, time, description, editingActivity
                 )
             }
         )
     }
 }
 
+// Section heading
+@Composable
+private fun SectionHeading(title: String, subtitle: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp)
+    ) {
+        Text(
+            title,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = ScheduleNavy
+        )
+        Text(subtitle, fontSize = 12.sp, color = ScheduleGray)
+    }
+}
+
+// Status message
+@Composable
+private fun MessageCard(message: String, isError: Boolean) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isError)
+                MaterialTheme.colorScheme.errorContainer
+            else
+                Color(0xFFE5F5E9)
+        )
+    ) {
+        Text(
+            message,
+            modifier = Modifier.padding(12.dp),
+            fontSize = 13.sp,
+            color = if (isError)
+                MaterialTheme.colorScheme.onErrorContainer
+            else
+                Color(0xFF16803C)
+        )
+    }
+}
+
+// Empty state
+@Composable
+private fun EmptyMessage(message: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Text(
+            message,
+            modifier = Modifier.padding(16.dp),
+            fontSize = 13.sp,
+            color = ScheduleGray
+        )
+    }
+}
+
+// Trip details card
+@Composable
+private fun TripCard(
+    trip: Trip,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onSelect,
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            // Trip heading
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    trip.tripName,
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ScheduleNavy
+                )
+
+                // Selected status
+                if (isSelected) {
+                    Text(
+                        "Selected",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ScheduleOrange
+                    )
+                }
+            }
+
+            Text(
+                "Destination: ${trip.destination}",
+                fontSize = 13.sp,
+                color = ScheduleGray
+            )
+
+            // Trip dates
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.CalendarMonth,
+                    contentDescription = null,
+                    tint = ScheduleGray,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    "${trip.startDate} - ${trip.endDate}",
+                    fontSize = 11.sp,
+                    color = ScheduleGray
+                )
+            }
+
+            // Trip description
+            if (trip.description.isNotBlank()) {
+                Text(
+                    trip.description,
+                    fontSize = 12.sp,
+                    color = ScheduleGray
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 3.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+
+            // Trip actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                ActionButton("Edit", Icons.Default.Edit, ScheduleNavy, onEdit)
+                ActionButton(
+                    "Delete", Icons.Default.Delete,
+                    Color(0xFFD9534F), onDelete
+                )
+            }
+        }
+    }
+}
+
+// Activity details card
+@Composable
+private fun ActivityCard(
+    activity: Activity,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                activity.activityName,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = ScheduleNavy
+            )
+
+            Text(
+                "Location: ${activity.location}",
+                fontSize = 13.sp,
+                color = ScheduleGray
+            )
+
+            // Activity schedule
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.CalendarMonth,
+                    contentDescription = null,
+                    tint = ScheduleGray,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    activity.activityDate,
+                    fontSize = 11.sp,
+                    color = ScheduleGray
+                )
+                Spacer(Modifier.width(12.dp))
+                Icon(
+                    Icons.Default.AccessTime,
+                    contentDescription = null,
+                    tint = ScheduleGray,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    activity.startTime,
+                    fontSize = 11.sp,
+                    color = ScheduleGray
+                )
+            }
+
+            // Activity description
+            if (activity.description.isNotBlank()) {
+                Text(
+                    activity.description,
+                    fontSize = 12.sp,
+                    color = ScheduleGray
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 3.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+
+            // Activity actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                ActionButton("Edit", Icons.Default.Edit, ScheduleNavy, onEdit)
+                ActionButton(
+                    "Delete", Icons.Default.Delete,
+                    Color(0xFFD9534F), onDelete
+                )
+            }
+        }
+    }
+}
+
+// Common action button
+@Composable
+private fun ActionButton(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    onClick: () -> Unit
+) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(15.dp),
+            tint = color
+        )
+        Spacer(Modifier.width(3.dp))
+        Text(text, fontSize = 12.sp, color = color)
+    }
+}
+
+// Common dialog field
+@Composable
+private fun DialogField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    readOnly: Boolean = false,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    singleLine: Boolean = true
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        readOnly = readOnly,
+        trailingIcon = trailingIcon,
+        singleLine = singleLine,
+        shape = RoundedCornerShape(10.dp)
+    )
+}
+
+// Common date field
+@Composable
+private fun DateField(
+    value: String,
+    label: String,
+    onClick: () -> Unit
+) {
+    DialogField(
+        value = value,
+        onValueChange = {},
+        label = label,
+        readOnly = true,
+        trailingIcon = {
+            IconButton(onClick = onClick) {
+                Icon(
+                    Icons.Default.CalendarMonth,
+                    contentDescription = "Select date",
+                    tint = ScheduleNavy
+                )
+            }
+        }
+    )
+}
+
+// Dialog heading
+@Composable
+private fun DialogTitle(title: String) {
+    Column {
+        Text(
+            title,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = ScheduleNavy
+        )
+        Text(
+            "Enter your details below",
+            fontSize = 12.sp,
+            color = ScheduleGray
+        )
+    }
+}
+
 // Trip form dialog
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TripDialog(
     existingTrip: Trip?,
+    errorMessage: String?,
     onDismiss: () -> Unit,
-    onSave: (
-        String, String, String, String, String
-    ) -> Unit
+    onSave: (String, String, String, String, String) -> Unit
 ) {
-    // Initialize trip name
+    // Trip form values
     var name by remember(existingTrip) {
         mutableStateOf(existingTrip?.tripName ?: "")
     }
-
-    // Initialize destination
     var destination by remember(existingTrip) {
         mutableStateOf(existingTrip?.destination ?: "")
     }
-
-    // Initialize start date
     var startDate by remember(existingTrip) {
         mutableStateOf(existingTrip?.startDate ?: "")
     }
-
-    // Initialize end date
     var endDate by remember(existingTrip) {
         mutableStateOf(existingTrip?.endDate ?: "")
     }
-
-    // Initialize description
     var description by remember(existingTrip) {
         mutableStateOf(existingTrip?.description ?: "")
     }
 
+    // Picker visibility
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+
+    // Date picker states
+    val startPickerState = rememberDatePickerState(
+        initialSelectedDateMillis = startDate.toDateMillisOrNull()
+    )
+    val endPickerState = rememberDatePickerState(
+        initialSelectedDateMillis = endDate.toDateMillisOrNull()
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
-
-        // Dialog title
+        shape = RoundedCornerShape(16.dp),
+        containerColor = Color.White,
         title = {
-            Text(
-                if (existingTrip == null) {
-                    "Create Trip"
-                } else {
-                    "Edit Trip"
-                }
+            DialogTitle(
+                if (existingTrip == null) "Create Trip" else "Edit Trip"
             )
         },
-
-        // Trip input fields
         text = {
+            // Trip input fields
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                DialogField(name, { name = it }, "Trip Name")
+                DialogField(destination, { destination = it }, "Destination")
 
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Trip Name") },
-                    singleLine = true
+                // Start date
+                DateField(
+                    startDate,
+                    "Start Date",
+                    { showStartPicker = true }
                 )
 
-                OutlinedTextField(
-                    value = destination,
-                    onValueChange = { destination = it },
-                    label = { Text("Destination") },
-                    singleLine = true
+                // End date
+                DateField(
+                    endDate,
+                    "End Date",
+                    { showEndPicker = true }
                 )
 
-                OutlinedTextField(
-                    value = startDate,
-                    onValueChange = { startDate = it },
-                    label = { Text("Start Date (YYYY-MM-DD)") },
-                    singleLine = true
+                DialogField(
+                    description,
+                    { description = it },
+                    "Description",
+                    singleLine = false
                 )
 
-                OutlinedTextField(
-                    value = endDate,
-                    onValueChange = { endDate = it },
-                    label = { Text("End Date (YYYY-MM-DD)") },
-                    singleLine = true
-                )
-
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("Description") }
-                )
+                // Validation error
+                errorMessage?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp
+                    )
+                }
             }
         },
-
-        // Save trip
         confirmButton = {
             Button(
                 onClick = {
-                    onSave(
-                        name,
-                        destination,
-                        startDate,
-                        endDate,
-                        description
-                    )
-                }
+                    onSave(name, destination, startDate, endDate, description)
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ScheduleNavy
+                )
             ) {
                 Text("Save")
             }
         },
-
-        // Cancel editing
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = ScheduleGray)
             }
         }
     )
+
+    // Start date picker
+    if (showStartPicker) {
+        DatePickerDialog(
+            onDismissRequest = { showStartPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        startPickerState.selectedDateMillis?.let {
+                            startDate = formatPickerDate(it)
+                        }
+                        showStartPicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStartPicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = startPickerState)
+        }
+    }
+
+    // End date picker
+    if (showEndPicker) {
+        DatePickerDialog(
+            onDismissRequest = { showEndPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        endPickerState.selectedDateMillis?.let {
+                            endDate = formatPickerDate(it)
+                        }
+                        showEndPicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndPicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = endPickerState)
+        }
+    }
 }
 
 // Activity form dialog
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityDialog(
     existingActivity: Activity?,
+    errorMessage: String?,
     onDismiss: () -> Unit,
-    onSave: (
-        String, String, String, String, String
-    ) -> Unit
+    onSave: (String, String, String, String, String) -> Unit
 ) {
-    // Initialize activity name
+    // Activity form values
     var name by remember(existingActivity) {
         mutableStateOf(existingActivity?.activityName ?: "")
     }
-
-    // Initialize location
     var location by remember(existingActivity) {
         mutableStateOf(existingActivity?.location ?: "")
     }
-
-    // Initialize activity date
     var date by remember(existingActivity) {
         mutableStateOf(existingActivity?.activityDate ?: "")
     }
-
-    // Initialize start time
     var time by remember(existingActivity) {
         mutableStateOf(existingActivity?.startTime ?: "")
     }
-
-    // Initialize description
     var description by remember(existingActivity) {
         mutableStateOf(existingActivity?.description ?: "")
     }
 
+    // Picker visibility
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    // Date picker state
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = date.toDateMillisOrNull()
+    )
+
+    // Time picker state
+    val initialTime = time.split(":")
+    val timePickerState = rememberTimePickerState(
+        initialHour = initialTime.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 9,
+        initialMinute = initialTime.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0,
+        is24Hour = true
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
-
-        // Dialog title
+        shape = RoundedCornerShape(16.dp),
+        containerColor = Color.White,
         title = {
-            Text(
-                if (existingActivity == null) {
-                    "Add Activity"
-                } else {
-                    "Edit Activity"
-                }
+            DialogTitle(
+                if (existingActivity == null) "Add Activity" else "Edit Activity"
             )
         },
-
-        // Activity input fields
         text = {
+            // Activity input fields
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                DialogField(name, { name = it }, "Activity Name")
+                DialogField(location, { location = it }, "Location")
 
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Activity Name") },
-                    singleLine = true
+                // Activity date
+                DateField(
+                    date,
+                    "Activity Date",
+                    { showDatePicker = true }
                 )
 
-                OutlinedTextField(
-                    value = location,
-                    onValueChange = { location = it },
-                    label = { Text("Location") },
-                    singleLine = true
-                )
-
-                OutlinedTextField(
-                    value = date,
-                    onValueChange = { date = it },
-                    label = { Text("Date (YYYY-MM-DD)") },
-                    singleLine = true
-                )
-
-                OutlinedTextField(
+                // Activity time
+                DialogField(
                     value = time,
-                    onValueChange = { time = it },
-                    label = { Text("Start Time (e.g. 09:30)") },
-                    singleLine = true
+                    onValueChange = {},
+                    label = "Start Time",
+                    readOnly = true,
+                    trailingIcon = {
+                        IconButton(onClick = { showTimePicker = true }) {
+                            Icon(
+                                Icons.Default.AccessTime,
+                                contentDescription = "Select time",
+                                tint = ScheduleNavy
+                            )
+                        }
+                    }
                 )
 
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("Description") }
+                DialogField(
+                    description,
+                    { description = it },
+                    "Description",
+                    singleLine = false
                 )
+
+                // Validation error
+                errorMessage?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp
+                    )
+                }
             }
         },
-
-        // Save activity
         confirmButton = {
             Button(
                 onClick = {
-                    onSave(
-                        name,
-                        location,
-                        date,
-                        time,
-                        description
-                    )
-                }
+                    onSave(name, location, date, time, description)
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ScheduleNavy
+                )
             ) {
                 Text("Save")
             }
         },
-
-        // Cancel editing
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = ScheduleGray)
             }
         }
     )
+
+    // Activity date picker
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let {
+                            date = formatPickerDate(it)
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    // Activity time picker
+    if (showTimePicker) {
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            shape = RoundedCornerShape(16.dp),
+            title = {
+                Text(
+                    "Select Activity Time",
+                    fontWeight = FontWeight.Bold,
+                    color = ScheduleNavy
+                )
+            },
+            text = {
+                TimePicker(state = timePickerState)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        time = String.format(
+                            Locale.US,
+                            "%02d:%02d",
+                            timePickerState.hour,
+                            timePickerState.minute
+                        )
+                        showTimePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
+// Date format helpers
+private fun formatPickerDate(millis: Long): String {
+    val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+    return formatter.format(Date(millis))
+}
 
-// Schedule Screen Preview
-@Preview(
-    showBackground = true,
-    showSystemUi = true,
-    name = "TravelMate Schedule Preview"
-)
+// Convert date value
+private fun String.toDateMillisOrNull(): Long? {
+    if (isBlank()) return null
+
+    return try {
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            isLenient = false
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        formatter.parse(this)?.time
+    } catch (e: Exception) {
+        null
+    }
+}
+
+// Screen preview
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun ScheduleScreenPreview() {
-
+private fun ScheduleScreenPreview() {
     MaterialTheme {
-
-        // Preview-only Schedule UI
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(ScheduleBg)
                 .padding(16.dp)
         ) {
-
-            // Preview screen header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                TextButton(onClick = {}) {
-                    Text("Back")
-                }
-
+            // Preview header
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = ScheduleNavy
+                )
+                Spacer(Modifier.width(12.dp))
                 Text(
-                    text = "TravelMate",
-                    style = MaterialTheme.typography.titleLarge
+                    "My Travel Schedule",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ScheduleNavy
                 )
             }
 
+            Spacer(Modifier.height(8.dp))
+
             Text(
-                text = "My Travel Schedule",
-                style = MaterialTheme.typography.headlineSmall
+                "Manage your trips and planned activities",
+                color = ScheduleGray,
+                fontSize = 13.sp
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
 
-            // Preview create trip button
+            // Preview create button
             Button(
                 onClick = {},
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ScheduleNavy
+                )
             ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
                 Text("Create New Trip")
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // Preview trips heading
-            Text(
-                text = "My Trips (2)",
-                style = MaterialTheme.typography.titleMedium
+            // Sample trip
+            SectionHeading("My Trips", "1 trip")
+
+            TripCard(
+                trip = Trip(
+                    tripId = 1,
+                    userId = "preview",
+                    tripName = "London Vacation",
+                    destination = "London",
+                    startDate = "2026-12-20",
+                    endDate = "2026-12-25",
+                    description = "Explore the city and enjoy your holiday."
+                ),
+                isSelected = true,
+                onSelect = {},
+                onEdit = {},
+                onDelete = {}
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // Sample trip cards
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            // Sample activities
+            SectionHeading("Activities", "London Vacation")
+
+            Button(
+                onClick = {},
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ScheduleOrange
+                )
             ) {
-
-                item {
-
-                    SchedulePreviewTripCard(
-                        tripName = "London",
-                        destination = "Tower Bridge Quay",
-                        startDate = "2026-12-10",
-                        endDate = "2026-12-15",
-                        description = "Enjoy scenic riverside views at Tower Bridge Quay."
-                    )
-                }
-
-                item {
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    HorizontalDivider()
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Preview activities heading
-                    Text(
-                        text = "Activities - London Vacation",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Preview add activity button
-                    Button(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Add Activity")
-                    }
-                }
-
-                item {
-
-                    SchedulePreviewActivityCard(
-                        activityName = "Tower Bridge Quay",
-                        location = "River Thames, London, UK",
-                        date = "2026-12-11",
-                        time = "09:30",
-                        description = "Enjoy scenic riverside views at Tower Bridge Quay."
-                    )
-                }
-            }
-        }
-    }
-}
-
-
-// Preview-only Trip Card
-@Composable
-private fun SchedulePreviewTripCard(
-    tripName: String,
-    destination: String,
-    startDate: String,
-    endDate: String,
-    description: String
-) {
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-
-            Text(
-                text = tripName,
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text("Destination: $destination")
-
-            Text("$startDate to $endDate")
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            // Preview trip actions
-            Row {
-
-                TextButton(onClick = {}) {
-                    Text("Edit")
-                }
-
-                TextButton(onClick = {}) {
-                    Text("Delete")
-                }
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Add Activity")
             }
 
-            Text(
-                text = "Selected Trip",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelLarge
+            Spacer(Modifier.height(10.dp))
+
+            // Preview activity
+            ActivityCard(
+                activity = Activity(
+                    activityId = 1,
+                    tripId = 1,
+                    userId = "preview",
+                    activityName = "Visit Tower Bridge",
+                    location = "London",
+                    activityDate = "2026-12-21",
+                    startTime = "09:30",
+                    description = "Explore the famous bridge."
+                ),
+                onEdit = {},
+                onDelete = {}
             )
-        }
-    }
-}
-
-
-// Preview-only Activity Card
-@Composable
-private fun SchedulePreviewActivityCard(
-    activityName: String,
-    location: String,
-    date: String,
-    time: String,
-    description: String
-) {
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 5.dp),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-
-            Text(
-                text = activityName,
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text("Location: $location")
-
-            Text("Date: $date")
-
-            Text("Time: $time")
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            // Preview activity actions
-            Row {
-
-                TextButton(onClick = {}) {
-                    Text("Edit")
-                }
-
-                TextButton(onClick = {}) {
-                    Text("Delete")
-                }
-            }
         }
     }
 }

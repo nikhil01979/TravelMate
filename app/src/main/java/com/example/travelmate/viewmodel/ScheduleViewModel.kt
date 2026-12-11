@@ -3,9 +3,10 @@ package com.example.travelmate.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.travelmate.data.database.TravelMateDatabase
 import com.example.travelmate.data.model.Activity
 import com.example.travelmate.data.model.Trip
-import com.example.travelmate.data.database.TravelMateDatabase
+import com.example.travelmate.notifications.NotificationScheduler
 import com.example.travelmate.repository.TripRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Job
@@ -13,13 +14,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
-// Schedule screen state
+// Screen state
 data class ScheduleState(
     val trips: List<Trip> = emptyList(),
     val activities: List<Activity> = emptyList(),
@@ -28,23 +31,20 @@ data class ScheduleState(
     val successMessage: String? = null
 )
 
-// Schedule view model
+// Schedule manager
 class ScheduleViewModel(
     application: Application
 ) : AndroidViewModel(application) {
 
     private val auth = FirebaseAuth.getInstance()
 
-    // Initialize repository
     private val repository = TripRepository(
         TravelMateDatabase.getDatabase(application).tripDao()
     )
 
-    // Manage screen state
     private val _state = MutableStateFlow(ScheduleState())
     val state: StateFlow<ScheduleState> = _state.asStateFlow()
 
-    // Track active jobs
     private var tripsJob: Job? = null
     private var activitiesJob: Job? = null
 
@@ -52,12 +52,12 @@ class ScheduleViewModel(
         loadTrips()
     }
 
-    // Get current user
+    // User ID
     private fun currentUserId(): String? {
         return auth.currentUser?.uid
     }
 
-    // Display error
+    // Error message
     private fun showError(message: String) {
         _state.update {
             it.copy(
@@ -67,7 +67,7 @@ class ScheduleViewModel(
         }
     }
 
-    // Display success
+    // Success message
     private fun showSuccess(message: String) {
         _state.update {
             it.copy(
@@ -77,19 +77,23 @@ class ScheduleViewModel(
         }
     }
 
-    // Validate date
-    // Expected format: YYYY-MM-DD
+    // Date parsing
     private fun parseDate(date: String): Long? {
         return try {
             val formatter = SimpleDateFormat(
                 "yyyy-MM-dd",
                 Locale.US
-            )
-            formatter.isLenient = false
+            ).apply {
+                isLenient = false
+            }
 
             val input = date.trim()
             val position = ParsePosition(0)
-            val parsedDate = formatter.parse(input, position)
+
+            val parsedDate = formatter.parse(
+                input,
+                position
+            )
 
             if (
                 parsedDate != null &&
@@ -105,7 +109,7 @@ class ScheduleViewModel(
         }
     }
 
-    // Check date range
+    // Date validation
     private fun validDates(
         startDate: String,
         endDate: String
@@ -113,28 +117,143 @@ class ScheduleViewModel(
 
         val start = parseDate(startDate)
         val end = parseDate(endDate)
+
         return start != null &&
                 end != null &&
                 end >= start
     }
 
-    // Validate time
+    // Time validation
     private fun isValidTime(time: String): Boolean {
         return try {
             val formatter = SimpleDateFormat(
                 "HH:mm",
                 Locale.US
-            )
-
-            formatter.isLenient = false
+            ).apply {
+                isLenient = false
+            }
 
             val input = time.trim()
             val position = ParsePosition(0)
-            val parsedTime = formatter.parse(input, position)
+
+            val parsedTime = formatter.parse(
+                input,
+                position
+            )
+
             parsedTime != null &&
                     position.index == input.length
+
         } catch (e: Exception) {
             false
+        }
+    }
+
+    // Check trip dates
+    private fun isTodayOrFutureDate(date: String): Boolean {
+
+        val parsedDate = parseDate(date) ?: return false
+
+        val calendar = Calendar.getInstance()
+
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+
+        val today = calendar.timeInMillis
+
+        return parsedDate >= today
+    }
+
+    // Check activity time
+    private fun isFutureActivityDateTime(
+        activityDate: String,
+        startTime: String
+    ): Boolean {
+
+        return try {
+            val formatter = SimpleDateFormat(
+                "yyyy-MM-dd HH:mm",
+                Locale.US
+            ).apply {
+                isLenient = false
+            }
+
+            val input =
+                "${activityDate.trim()} ${startTime.trim()}"
+
+            val position = ParsePosition(0)
+
+            val parsedDateTime = formatter.parse(
+                input,
+                position
+            )
+
+            parsedDateTime != null &&
+                    position.index == input.length &&
+                    parsedDateTime.time > System.currentTimeMillis()
+
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    // Remove old reminders
+    private suspend fun cleanupPastReminders(
+        trips: List<Trip>,
+        userId: String
+    ) {
+
+        val context = getApplication<Application>()
+
+        for (trip in trips) {
+
+            // Cancel past trips
+            if (!isTodayOrFutureDate(trip.startDate)) {
+
+                NotificationScheduler.cancelTripReminder(
+                    context,
+                    trip.tripId
+                )
+            }
+
+            // Load trip activities
+            try {
+
+                val activities = repository.getActivities(
+                    trip.tripId,
+                    userId
+                ).first()
+
+                for (activity in activities) {
+
+                    // Cancel trip activities
+                    if (!isTodayOrFutureDate(trip.startDate)) {
+
+                        NotificationScheduler.cancelActivityReminder(
+                            context,
+                            activity.activityId
+                        )
+
+                    } else if (
+                        !isFutureActivityDateTime(
+                            activity.activityDate,
+                            activity.startTime
+                        )
+                    ) {
+
+                        // Cancel old reminders
+                        NotificationScheduler.cancelActivityReminder(
+                            context,
+                            activity.activityId
+                        )
+                    }
+                }
+
+            } catch (e: Exception) {
+                // Ignore cleanup errors
+            }
         }
     }
 
@@ -142,6 +261,7 @@ class ScheduleViewModel(
     fun loadTrips() {
 
         val userId = currentUserId()
+
         if (userId == null) {
 
             tripsJob?.cancel()
@@ -154,6 +274,7 @@ class ScheduleViewModel(
                     selectedTrip = null
                 )
             }
+
             return
         }
 
@@ -161,13 +282,23 @@ class ScheduleViewModel(
         tripsJob = viewModelScope.launch {
 
             try {
-
                 repository.getTrips(userId).collect { trips ->
+
+                    // Update trip list
                     _state.update {
                         it.copy(trips = trips)
                     }
+
+                    // Clean old reminders
+                    cleanupPastReminders(
+                        trips,
+                        userId
+                    )
+
                     val selected = _state.value.selectedTrip
+
                     if (selected != null) {
+
                         val updatedTrip = trips.find {
                             it.tripId == selected.tripId
                         }
@@ -180,7 +311,6 @@ class ScheduleViewModel(
                         }
                     }
                 }
-
             } catch (e: Exception) {
                 showError("Unable to load trips.")
             }
@@ -204,7 +334,10 @@ class ScheduleViewModel(
             return
         }
 
-        if (tripName.isBlank() || destination.isBlank()) {
+        if (
+            tripName.isBlank() ||
+            destination.isBlank()
+        ) {
             showError("Trip name and destination are required.")
             return
         }
@@ -216,16 +349,30 @@ class ScheduleViewModel(
             return
         }
 
-        // Check trip ownership.
-        if (existingTrip != null && existingTrip.userId != userId) {
-            showError("You are not authorised to edit this trip.")
+        // Check new trips
+        if (
+            existingTrip == null &&
+            !isTodayOrFutureDate(startDate)
+        ) {
+            showError(
+                "Trip start date cannot be in the past."
+            )
+            return
+        }
+
+        if (
+            existingTrip != null &&
+            existingTrip.userId != userId
+        ) {
+            showError(
+                "You are not authorised to edit this trip."
+            )
             return
         }
 
         viewModelScope.launch {
 
             try {
-
                 val trip = Trip(
                     tripId = existingTrip?.tripId ?: 0,
                     userId = userId,
@@ -237,20 +384,34 @@ class ScheduleViewModel(
                 )
 
                 if (existingTrip == null) {
+                    val newTripId = repository.insertTrip(trip)
+                    val savedTrip = trip.copy(
+                        tripId = newTripId.toInt()
+                    )
 
-                    repository.insertTrip(trip)
-
-                    showSuccess("Trip created successfully.")
+                    // Schedule reminder
+                    NotificationScheduler.scheduleTripReminder(
+                        getApplication<Application>(),
+                        savedTrip
+                    )
+                    showSuccess(
+                        "Trip created successfully."
+                    )
 
                 } else {
-
                     repository.updateTrip(trip)
 
-                    showSuccess("Trip updated successfully.")
+                    // Update reminder
+                    NotificationScheduler.scheduleTripReminder(
+                        getApplication<Application>(),
+                        trip
+                    )
+                    showSuccess(
+                        "Trip updated successfully."
+                    )
                 }
 
             } catch (e: Exception) {
-
                 showError(
                     "Unable to save trip: ${e.message ?: "Unknown error"}"
                 )
@@ -260,9 +421,7 @@ class ScheduleViewModel(
 
     // Select trip
     fun selectTrip(trip: Trip?) {
-
         activitiesJob?.cancel()
-
         _state.update {
             it.copy(
                 selectedTrip = trip,
@@ -275,16 +434,19 @@ class ScheduleViewModel(
         val userId = currentUserId()
 
         if (userId == null) {
-            showError("Please log in to view activities.")
+
+            showError(
+                "Please log in to view activities."
+            )
             return
         }
 
         if (trip.userId != userId) {
 
-            showError("You are not authorised to view this trip.")
-
+            showError(
+                "You are not authorised to view this trip."
+            )
             selectTrip(null)
-
             return
         }
 
@@ -297,11 +459,9 @@ class ScheduleViewModel(
                     userId
                 ).collect { activities ->
 
-                    // Check selected trip
                     if (
                         _state.value.selectedTrip?.tripId == trip.tripId
                     ) {
-
                         _state.update {
                             it.copy(activities = activities)
                         }
@@ -309,7 +469,9 @@ class ScheduleViewModel(
                 }
 
             } catch (e: Exception) {
-                showError("Unable to load activities.")
+                showError(
+                    "Unable to load activities."
+                )
             }
         }
     }
@@ -320,12 +482,16 @@ class ScheduleViewModel(
         val userId = currentUserId()
 
         if (userId == null) {
-            showError("Please log in to delete trips.")
+            showError(
+                "Please log in to delete trips."
+            )
             return
         }
 
         if (trip.userId != userId) {
-            showError("You are not authorised to delete this trip.")
+            showError(
+                "You are not authorised to delete this trip."
+            )
             return
         }
 
@@ -333,9 +499,28 @@ class ScheduleViewModel(
 
             try {
 
+                // Load activities
+                val activities = repository.getActivities(
+                    trip.tripId,
+                    userId
+                ).first()
+                activities.forEach { activity ->
+
+                    // Cancel activity reminder
+                    NotificationScheduler.cancelActivityReminder(
+                        getApplication<Application>(),
+                        activity.activityId
+                    )
+                }
                 repository.deleteTrip(
                     trip.tripId,
                     userId
+                )
+
+                // Cancel trip reminder
+                NotificationScheduler.cancelTripReminder(
+                    getApplication<Application>(),
+                    trip.tripId
                 )
 
                 if (
@@ -343,11 +528,14 @@ class ScheduleViewModel(
                 ) {
                     selectTrip(null)
                 }
-
-                showSuccess("Trip deleted successfully.")
+                showSuccess(
+                    "Trip deleted successfully."
+                )
 
             } catch (e: Exception) {
-                showError("Unable to delete trip.")
+                showError(
+                    "Unable to delete trip."
+                )
             }
         }
     }
@@ -366,17 +554,27 @@ class ScheduleViewModel(
         val trip = _state.value.selectedTrip
 
         if (userId == null || trip == null) {
-            showError("Please select a trip first.")
+            showError(
+                "Please select a trip first."
+            )
             return
         }
 
         if (trip.userId != userId) {
-            showError("You are not authorised to manage this trip.")
+
+            showError(
+                "You are not authorised to manage this trip."
+            )
             return
         }
 
-        if (activityName.isBlank() || location.isBlank()) {
-            showError("Activity name and location are required.")
+        if (
+            activityName.isBlank() ||
+            location.isBlank()
+        ) {
+            showError(
+                "Activity name and location are required."
+            )
             return
         }
 
@@ -389,30 +587,51 @@ class ScheduleViewModel(
             parsedStartDate == null ||
             parsedEndDate == null
         ) {
-            showError("Enter valid dates using YYYY-MM-DD.")
+            showError(
+                "Enter valid dates using YYYY-MM-DD."
+            )
             return
         }
 
+        // Check trip range
         if (
             parsedActivityDate < parsedStartDate ||
             parsedActivityDate > parsedEndDate
         ) {
-            showError("Activity date must be within the trip dates.")
+            showError(
+                "Activity date must be within the trip dates."
+            )
             return
         }
 
         if (startTime.isBlank()) {
-            showError("Please enter an activity start time.")
+            showError(
+                "Please enter an activity start time."
+            )
             return
         }
 
-        // Validate time format
         if (!isValidTime(startTime)) {
-            showError("Enter a valid start time using HH:mm.")
+            showError(
+                "Enter a valid start time using HH:mm."
+            )
             return
         }
 
-        // Check activity ownership
+        // Check new activities
+        if (
+            existingActivity == null &&
+            !isFutureActivityDateTime(
+                activityDate,
+                startTime
+            )
+        ) {
+            showError(
+                "Activity date and time must be in the future."
+            )
+            return
+        }
+
         if (existingActivity != null) {
 
             if (
@@ -442,28 +661,54 @@ class ScheduleViewModel(
                     description = description.trim()
                 )
                 if (existingActivity == null) {
-                    repository.insertActivity(activity)
-                    showSuccess("Activity added successfully.")
+                    val newActivityId =
+                        repository.insertActivity(activity)
+                    val savedActivity = activity.copy(
+                        activityId = newActivityId.toInt()
+                    )
+
+                    // Schedule reminder
+                    NotificationScheduler.scheduleActivityReminder(
+                        getApplication<Application>(),
+                        savedActivity,
+                        trip.tripName
+                    )
+                    showSuccess(
+                        "Activity added successfully."
+                    )
                 } else {
                     repository.updateActivity(activity)
-                    showSuccess("Activity updated successfully.")
+
+                    // Update reminder
+                    NotificationScheduler.scheduleActivityReminder(
+                        getApplication<Application>(),
+                        activity,
+                        trip.tripName
+                    )
+                    showSuccess(
+                        "Activity updated successfully."
+                    )
                 }
             } catch (e: Exception) {
-                showError("Unable to save activity.")
+                showError(
+                    "Unable to save activity: ${e.message ?: "Unknown error"}"
+                )
             }
         }
     }
 
     // Delete activity
     fun deleteActivity(activity: Activity) {
+
         val userId = currentUserId()
         val selectedTrip = _state.value.selectedTrip
 
         if (userId == null || selectedTrip == null) {
-            showError("Please select a trip first.")
+            showError(
+                "Please select a trip first."
+            )
             return
         }
-
         if (
             activity.userId != userId ||
             activity.tripId != selectedTrip.tripId
@@ -473,25 +718,30 @@ class ScheduleViewModel(
             )
             return
         }
-
         viewModelScope.launch {
-
             try {
                 repository.deleteActivity(
                     activity.activityId,
                     userId
                 )
-                showSuccess("Activity deleted successfully.")
-
+                // Cancel reminder
+                NotificationScheduler.cancelActivityReminder(
+                    getApplication<Application>(),
+                    activity.activityId
+                )
+                showSuccess(
+                    "Activity deleted successfully."
+                )
             } catch (e: Exception) {
-                showError("Unable to delete activity.")
+                showError(
+                    "Unable to delete activity."
+                )
             }
         }
     }
 
     // Clear messages
     fun clearMessages() {
-
         _state.update {
             it.copy(
                 errorMessage = null,
@@ -500,7 +750,7 @@ class ScheduleViewModel(
         }
     }
 
-    // Clear active jobs
+    // Clear jobs
     override fun onCleared() {
         super.onCleared()
         tripsJob?.cancel()
